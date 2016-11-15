@@ -16,15 +16,15 @@
                     <span class="navbar-brand">Facturation</span>
                 </div>
                 <ul class="nav navbar-nav">
-                    <li v-link-active>
-                        <a v-link="{ path: '/clients' }">Clients</a>
-                    </li>
-                    <li v-link-active>
-                        <a v-link="{ path: '/produits' }">Produits</a>
-                    </li>
-                    <li v-link-active>
-                        <a v-link="{ path: '/factures' }">Factures</a>
-                    </li>
+                    <router-link tag="li" to="/clients" exact active-class="active">
+                        <a>Clients</a>
+                    </router-link>
+                    <router-link tag="li" to="/produits" exact active-class="active">
+                        <a>Produits</a>
+                    </router-link>
+                    <router-link tag="li" to="/factures" exact active-class="active">
+                        <a>Factures</a>
+                    </router-link>
                 </ul>
             </div>
         </nav>
@@ -34,16 +34,16 @@
         </div>
     </div>
 
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/vue/1.0.16/vue.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/vue-router/0.7.13/vue-router.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/vue-resource/0.7.2/vue-resource.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/vue/2.0.3/vue.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/vue-router/2.0.1/vue-router.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/vue-resource/1.0.3/vue-resource.min.js"></script>
 
     <script type="text/x-template" id="clients-template">
         <div>
             <div class="page-header">
                 <h1>
                     Clients
-                    <button class="btn btn-primary pull-right" v-on:click="startCreate">Nouveau client</button>
+                    <button class="btn btn-primary pull-right" @click="startCreate">Nouveau client</button>
                 </h1>
             </div>
 
@@ -59,10 +59,10 @@
                     <strong>{{ editorTitle }}</strong>
                 </div>
                 <div class="panel-body">
-                    <form v-on:submit.prevent="save">
+                    <form @submit.prevent="save">
                         <div class="form-group">
                             <label for="client-identifiant">Identifiant</label>
-                            <input id="client-identifiant" class="form-control" v-model="form.identifiant" v-bind:readonly="isEditing">
+                            <input id="client-identifiant" class="form-control" v-model="form.identifiant" :readonly="isEditing">
                         </div>
                         <div class="form-group">
                             <label for="client-nom">Nom</label>
@@ -73,7 +73,7 @@
                             <input id="client-email" class="form-control" v-model="form.email" type="email">
                         </div>
                         <div class="text-right">
-                            <button type="button" class="btn btn-default" v-on:click="cancel">Annuler</button>
+                            <button type="button" class="btn btn-default" @click="cancel">Annuler</button>
                             <button type="submit" class="btn btn-success">Enregistrer</button>
                         </div>
                     </form>
@@ -96,13 +96,13 @@
                                 <span class="text-muted">Chargement...</span>
                             </td>
                         </tr>
-                        <tr v-for="client in clients" track-by="Identifiant">
+                        <tr v-for="client in clients" :key="client.Identifiant">
                             <td>{{ client.Identifiant }}</td>
                             <td>{{ client.Nom }}</td>
                             <td>{{ client.Email }}</td>
                             <td class="actions-column">
-                                <button class="btn btn-xs btn-default" v-on:click="startEdit(client)">Modifier</button>
-                                <button class="btn btn-xs btn-danger" v-on:click="remove(client)">Supprimer</button>
+                                <button class="btn btn-xs btn-default" @click="startEdit(client)">Modifier</button>
+                                <button class="btn btn-xs btn-danger" @click="remove(client)">Supprimer</button>
                             </td>
                         </tr>
                     </tbody>
@@ -116,7 +116,7 @@
             <div class="page-header">
                 <h1>
                     Produits
-                    <button class="btn btn-primary pull-right" v-on:click="startCreate">Nouveau produit</button>
+                    <button class="btn btn-primary pull-right" @click="startCreate">Nouveau produit</button>
                 </h1>
             </div>
 
@@ -132,10 +132,10 @@
                     <strong>{{ editorTitle }}</strong>
                 </div>
                 <div class="panel-body">
-                    <form v-on:submit.prevent="save">
+                    <form @submit.prevent="save">
                         <div class="form-group">
                             <label for="produit-reference">Référence</label>
-                            <input id="produit-reference" class="form-control" v-model="form.reference" v-bind:readonly="isEditing">
+                            <input id="produit-reference" class="form-control" v-model="form.reference" :readonly="isEditing">
                         </div>
                         <div class="form-group">
                             <label for="produit-designation">Désignation</label>
@@ -146,7 +146,7 @@
                             <input id="produit-prix" class="form-control" v-model.number="form.prixUnitaire" type="number" step="0.01" min="0">
                         </div>
                         <div class="text-right">
-                            <button type="button" class="btn btn-default" v-on:click="cancel">Annuler</button>
+                            <button type="button" class="btn btn-default" @click="cancel">Annuler</button>
                             <button type="submit" class="btn btn-success">Enregistrer</button>
                         </div>
                     </form>
@@ -169,13 +169,13 @@
                                 <span class="text-muted">Chargement...</span>
                             </td>
                         </tr>
-                        <tr v-for="produit in produits" track-by="Reference">
+                        <tr v-for="produit in produits" :key="produit.Reference">
                             <td>{{ produit.Reference }}</td>
                             <td>{{ produit.Designation }}</td>
                             <td>{{ formatCurrency(produit.PrixUnitaire) }}</td>
                             <td class="actions-column">
-                                <button class="btn btn-xs btn-default" v-on:click="startEdit(produit)">Modifier</button>
-                                <button class="btn btn-xs btn-danger" v-on:click="remove(produit)">Supprimer</button>
+                                <button class="btn btn-xs btn-default" @click="startEdit(produit)">Modifier</button>
+                                <button class="btn btn-xs btn-danger" @click="remove(produit)">Supprimer</button>
                             </td>
                         </tr>
                     </tbody>
@@ -189,7 +189,7 @@
             <div class="page-header">
                 <h1>
                     Factures
-                    <button class="btn btn-primary pull-right" v-on:click="startCreate">Nouvelle facture</button>
+                    <button class="btn btn-primary pull-right" @click="startCreate">Nouvelle facture</button>
                 </h1>
             </div>
 
@@ -205,11 +205,11 @@
                     <strong>{{ editorTitle }}</strong>
                 </div>
                 <div class="panel-body">
-                    <form v-on:submit.prevent="save">
+                    <form @submit.prevent="save">
                         <div class="row">
                             <div class="form-group col-sm-4">
                                 <label for="facture-numero">Numéro</label>
-                                <input id="facture-numero" class="form-control" v-model="form.numero" v-bind:readonly="isEditing">
+                                <input id="facture-numero" class="form-control" v-model="form.numero" :readonly="isEditing">
                             </div>
                             <div class="form-group col-sm-4">
                                 <label for="facture-date">Date d'émission</label>
@@ -219,14 +219,14 @@
                                 <label for="facture-client">Client</label>
                                 <select id="facture-client" class="form-control" v-model="form.clientIdentifiant">
                                     <option value="" disabled>Choisir un client</option>
-                                    <option v-for="client in clients" v-bind:value="client.Identifiant">
+                                    <option v-for="client in clients" :value="client.Identifiant">
                                         {{ client.Identifiant }} - {{ client.Nom }}
                                     </option>
                                 </select>
                             </div>
                         </div>
                         <div class="text-right">
-                            <button type="button" class="btn btn-default" v-on:click="cancel">Annuler</button>
+                            <button type="button" class="btn btn-default" @click="cancel">Annuler</button>
                             <button type="submit" class="btn btn-success">Enregistrer</button>
                         </div>
                     </form>
@@ -251,16 +251,16 @@
                                 <span class="text-muted">Chargement...</span>
                             </td>
                         </tr>
-                        <tr v-for="facture in factures" track-by="Numero">
+                        <tr v-for="facture in factures" :key="facture.Numero">
                             <td>{{ facture.Numero }}</td>
                             <td>{{ formatDate(facture.DateEmission) }}</td>
                             <td>{{ facture.Client.Identifiant }} - {{ facture.Client.Nom }}</td>
                             <td>{{ formatCurrency(facture.TotalHT) }}</td>
                             <td>{{ facture.Details.length }}</td>
                             <td class="actions-column">
-                                <button class="btn btn-xs btn-info" v-on:click="viewDetails(facture)">Détails</button>
-                                <button class="btn btn-xs btn-default" v-on:click="startEdit(facture)">Modifier</button>
-                                <button class="btn btn-xs btn-danger" v-on:click="remove(facture)">Supprimer</button>
+                                <button class="btn btn-xs btn-info" @click="viewDetails(facture)">Détails</button>
+                                <button class="btn btn-xs btn-default" @click="startEdit(facture)">Modifier</button>
+                                <button class="btn btn-xs btn-danger" @click="remove(facture)">Supprimer</button>
                             </td>
                         </tr>
                     </tbody>
@@ -299,13 +299,13 @@
                     <strong>{{ editorTitle }}</strong>
                 </div>
                 <div class="panel-body">
-                    <form v-on:submit.prevent="save">
+                    <form @submit.prevent="save">
                         <div class="row">
                             <div class="form-group col-sm-4">
                                 <label for="detail-produit">Produit</label>
-                                <select id="detail-produit" class="form-control" v-model="form.reference" v-bind:disabled="isEditing">
+                                <select id="detail-produit" class="form-control" v-model="form.reference" :disabled="isEditing">
                                     <option value="" disabled>Choisir un produit</option>
-                                    <option v-for="produit in produits" v-bind:value="produit.Reference">
+                                    <option v-for="produit in produits" :value="produit.Reference">
                                         {{ produit.Reference }} - {{ produit.Designation }}
                                     </option>
                                 </select>
@@ -320,7 +320,7 @@
                             </div>
                         </div>
                         <div class="text-right">
-                            <button type="button" class="btn btn-default" v-on:click="cancel">Annuler</button>
+                            <button type="button" class="btn btn-default" @click="cancel">Annuler</button>
                             <button type="submit" class="btn btn-success">Enregistrer</button>
                         </div>
                     </form>
@@ -345,15 +345,15 @@
                                 <span class="text-muted">Chargement...</span>
                             </td>
                         </tr>
-                        <tr v-for="detail in details" track-by="Produit.Reference">
+                        <tr v-for="detail in details" :key="detail.Produit.Reference">
                             <td>{{ detail.Produit.Reference }}</td>
                             <td>{{ detail.Produit.Designation }}</td>
                             <td>{{ detail.Quantite }}</td>
                             <td>{{ formatCurrency(detail.PrixUnitaire) }}</td>
                             <td>{{ formatCurrency(detail.TotalLigne) }}</td>
                             <td class="actions-column">
-                                <button class="btn btn-xs btn-default" v-on:click="startEdit(detail)">Modifier</button>
-                                <button class="btn btn-xs btn-danger" v-on:click="remove(detail)">Supprimer</button>
+                                <button class="btn btn-xs btn-default" @click="startEdit(detail)">Modifier</button>
+                                <button class="btn btn-xs btn-danger" @click="remove(detail)">Supprimer</button>
                             </td>
                         </tr>
                     </tbody>

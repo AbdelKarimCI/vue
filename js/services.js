@@ -5,9 +5,11 @@
         throw new Error('Vue doit être chargé avant services.js');
     }
 
-    if (typeof window.VueResource === 'undefined') {
-        Vue.use(VueResource);
+    if (!window.VueResource) {
+        throw new Error('VueResource (vue-resource) doit être chargé avant services.js');
     }
+
+    Vue.use(window.VueResource);
 
     var API_ROOT = window.__API_ROOT__ || '/api';
 

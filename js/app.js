@@ -1,10 +1,14 @@
 (function (window) {
     'use strict';
 
+    if (!window.Vue || !window.apiService) {
+        throw new Error('Vue et apiService doivent être chargés avant app.js');
+    }
+
     var ErrorHandler = {
         methods: {
             resetErrors: function () {
-                if (this.errors) {
+                if (this.errors && this.errors.splice) {
                     this.errors.splice(0, this.errors.length);
                 }
             },
@@ -26,21 +30,17 @@
                     this.errors.push('Authentification requise pour accéder à l\'API.');
                 }
 
-                if (response.data) {
-                    if (typeof response.data === 'string') {
-                        message = response.data;
-                    } else if (response.data.Message) {
-                        message = response.data.Message;
-                    } else if (response.data.error_description) {
-                        message = response.data.error_description;
-                    } else if (response.data.error) {
-                        message = response.data.error;
-                    }
-                } else if (response.body) {
-                    if (typeof response.body === 'string') {
-                        message = response.body;
-                    } else if (response.body.Message) {
-                        message = response.body.Message;
+                var body = response.body || response.data;
+
+                if (body) {
+                    if (typeof body === 'string') {
+                        message = body;
+                    } else if (body.Message) {
+                        message = body.Message;
+                    } else if (body.error_description) {
+                        message = body.error_description;
+                    } else if (body.error) {
+                        message = body.error;
                     }
                 }
 
@@ -54,6 +54,18 @@
             }
         }
     };
+
+    function getResponseData(response) {
+        if (!response) {
+            return null;
+        }
+
+        if (typeof response.body !== 'undefined') {
+            return response.body;
+        }
+
+        return response.data;
+    }
 
     function copyClient(source) {
         return {
@@ -88,7 +100,7 @@
     }
 
     function pad(value) {
-        return value < 10 ? '0' + value : '' + value;
+        return value < 10 ? '0' + value : String(value);
     }
 
     function formatDateForInput(date) {
@@ -96,15 +108,16 @@
             return '';
         }
 
+        var parsed = date;
         if (typeof date === 'string') {
-            date = new Date(date);
+            parsed = new Date(date);
         }
 
-        if (isNaN(date.getTime())) {
+        if (!(parsed instanceof Date) || isNaN(parsed.getTime())) {
             return '';
         }
 
-        return date.getFullYear() + '-' + pad(date.getMonth() + 1) + '-' + pad(date.getDate());
+        return parsed.getFullYear() + '-' + pad(parsed.getMonth() + 1) + '-' + pad(parsed.getDate());
     }
 
     function formatDateForApi(date) {
@@ -113,7 +126,6 @@
         }
 
         var parsed = date;
-
         if (typeof date === 'string') {
             parsed = new Date(date);
         }
@@ -123,6 +135,23 @@
         }
 
         return null;
+    }
+
+    function formatDateDisplay(value) {
+        if (!value) {
+            return '-';
+        }
+
+        var parsed = value;
+        if (typeof value === 'string') {
+            parsed = new Date(value);
+        }
+
+        if (parsed instanceof Date && !isNaN(parsed.getTime())) {
+            return pad(parsed.getDate()) + '/' + pad(parsed.getMonth() + 1) + '/' + parsed.getFullYear();
+        }
+
+        return value;
     }
 
     function formatCurrency(value) {
@@ -138,7 +167,7 @@
         return number.toFixed(2) + ' €';
     }
 
-    var ClientsView = Vue.extend({
+    var ClientsView = {
         template: '#clients-template',
         mixins: [ErrorHandler],
         data: function () {
@@ -170,7 +199,7 @@
                 var self = this;
                 self.loading = true;
                 apiService.listClients().then(function (response) {
-                    self.clients = response.data || [];
+                    self.clients = getResponseData(response) || [];
                     self.loading = false;
                 }, function (response) {
                     self.loading = false;
@@ -217,14 +246,9 @@
                     Email: self.form.email
                 };
 
-                var promise;
-                if (self.isEditing) {
-                    promise = apiService.updateClient(self.editingIdentifiant, payload);
-                } else {
-                    promise = apiService.createClient(payload);
-                }
+                var action = self.isEditing ? apiService.updateClient(self.editingIdentifiant, payload) : apiService.createClient(payload);
 
-                promise.then(function () {
+                action.then(function () {
                     self.fetchClients();
                     self.cancel();
                 }, function (response) {
@@ -246,9 +270,9 @@
                 });
             }
         }
-    });
+    };
 
-    var ProduitsView = Vue.extend({
+    var ProduitsView = {
         template: '#produits-template',
         mixins: [ErrorHandler],
         data: function () {
@@ -281,7 +305,7 @@
                 var self = this;
                 self.loading = true;
                 apiService.listProduits().then(function (response) {
-                    self.produits = response.data || [];
+                    self.produits = getResponseData(response) || [];
                     self.loading = false;
                 }, function (response) {
                     self.loading = false;
@@ -332,14 +356,9 @@
                     PrixUnitaire: parseFloat(self.form.prixUnitaire)
                 };
 
-                var promise;
-                if (self.isEditing) {
-                    promise = apiService.updateProduit(self.editingReference, payload);
-                } else {
-                    promise = apiService.createProduit(payload);
-                }
+                var action = self.isEditing ? apiService.updateProduit(self.editingReference, payload) : apiService.createProduit(payload);
 
-                promise.then(function () {
+                action.then(function () {
                     self.fetchProduits();
                     self.cancel();
                 }, function (response) {
@@ -361,9 +380,9 @@
                 });
             }
         }
-    });
+    };
 
-    var FacturesView = Vue.extend({
+    var FacturesView = {
         template: '#factures-template',
         mixins: [ErrorHandler],
         data: function () {
@@ -394,23 +413,11 @@
         },
         methods: {
             formatCurrency: formatCurrency,
-            formatDate: function (value) {
-                if (!value) {
-                    return '-';
-                }
-                var date = value;
-                if (typeof value === 'string') {
-                    date = new Date(value);
-                }
-                if (date instanceof Date && !isNaN(date.getTime())) {
-                    return pad(date.getDate()) + '/' + pad(date.getMonth() + 1) + '/' + date.getFullYear();
-                }
-                return value;
-            },
+            formatDate: formatDateDisplay,
             fetchClients: function () {
                 var self = this;
                 apiService.listClients().then(function (response) {
-                    self.clients = response.data || [];
+                    self.clients = getResponseData(response) || [];
                 }, function (response) {
                     self.handleHttpError(response);
                 });
@@ -419,7 +426,7 @@
                 var self = this;
                 self.loading = true;
                 apiService.listFactures().then(function (response) {
-                    self.factures = response.data || [];
+                    self.factures = getResponseData(response) || [];
                     self.loading = false;
                 }, function (response) {
                     self.loading = false;
@@ -497,14 +504,9 @@
                     }
                 }
 
-                var promise;
-                if (self.isEditing) {
-                    promise = apiService.updateFacture(self.editingNumero, payload);
-                } else {
-                    promise = apiService.createFacture(payload);
-                }
+                var action = self.isEditing ? apiService.updateFacture(self.editingNumero, payload) : apiService.createFacture(payload);
 
-                promise.then(function () {
+                action.then(function () {
                     self.fetchFactures();
                     self.cancel();
                 }, function (response) {
@@ -526,15 +528,15 @@
                 });
             },
             viewDetails: function (facture) {
-                this.$router.go({
+                this.$router.push({
                     name: 'facture-details',
                     params: { numero: facture.Numero }
                 });
             }
         }
-    });
+    };
 
-    var FactureDetailsView = Vue.extend({
+    var FactureDetailsView = {
         template: '#facture-details-template',
         mixins: [ErrorHandler],
         data: function () {
@@ -578,12 +580,11 @@
         },
         methods: {
             formatCurrency: formatCurrency,
-            formatDate: function (value) {
-                return FacturesView.options.methods.formatDate.call(this, value);
-            },
+            formatDate: formatDateDisplay,
             loadData: function () {
                 var self = this;
                 var numero = self.$route.params.numero;
+
                 if (!numero) {
                     return;
                 }
@@ -592,13 +593,16 @@
                 self.loading = true;
 
                 apiService.getFacture(numero).then(function (response) {
-                    self.facture = response.data || self.facture;
+                    var data = getResponseData(response);
+                    if (data) {
+                        self.facture = data;
+                    }
                 }, function (response) {
                     self.handleHttpError(response);
                 });
 
                 apiService.listFactureDetails(numero).then(function (response) {
-                    self.details = response.data || [];
+                    self.details = getResponseData(response) || [];
                     self.loading = false;
                 }, function (response) {
                     self.loading = false;
@@ -606,7 +610,7 @@
                 });
 
                 apiService.listProduits().then(function (response) {
-                    self.produits = response.data || [];
+                    self.produits = getResponseData(response) || [];
                 }, function (response) {
                     self.handleHttpError(response);
                 });
@@ -668,14 +672,9 @@
                     TotalLigne: parseFloat(self.form.quantite * self.form.prixUnitaire)
                 };
 
-                var promise;
-                if (self.isEditing) {
-                    promise = apiService.updateFactureDetail(numero, self.form.reference, payload);
-                } else {
-                    promise = apiService.createFactureDetail(numero, payload);
-                }
+                var action = self.isEditing ? apiService.updateFactureDetail(numero, self.form.reference, payload) : apiService.createFactureDetail(numero, payload);
 
-                promise.then(function () {
+                action.then(function () {
                     self.loadData();
                 }, function (response) {
                     self.handleHttpError(response);
@@ -696,34 +695,20 @@
                 });
             }
         }
-    });
-
-    var App = Vue.extend({});
+    };
 
     var router = new VueRouter({
-        hashbang: true,
-        history: false
+        mode: 'hash',
+        routes: [
+            { path: '/clients', component: ClientsView },
+            { path: '/produits', component: ProduitsView },
+            { path: '/factures', component: FacturesView },
+            { path: '/factures/:numero', name: 'facture-details', component: FactureDetailsView },
+            { path: '*', redirect: '/clients' }
+        ]
     });
 
-    router.map({
-        '/clients': {
-            component: ClientsView
-        },
-        '/produits': {
-            component: ProduitsView
-        },
-        '/factures': {
-            component: FacturesView
-        },
-        '/factures/:numero': {
-            name: 'facture-details',
-            component: FactureDetailsView
-        }
-    });
-
-    router.redirect({
-        '*': '/clients'
-    });
-
-    router.start(App, '#app');
+    new Vue({
+        router: router
+    }).$mount('#app');
 })(window);
