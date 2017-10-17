@@ -2,7 +2,17 @@
     'use strict';
 
     if (!window.Vue || !window.apiService) {
-        throw new Error('Vue et apiService doivent être chargés avant app.js');
+        throw new Error('Vue et apiService doivent �tre charg�s avant app.js');
+    }
+
+    Vue.config.productionTip = false;
+
+    if (Vue.config.errorHandler == null) {
+        Vue.config.errorHandler = function (err, vm, info) {
+            if (window.console && typeof window.console.error === 'function') {
+                window.console.error('[Vue error] ' + info, err);
+            }
+        };
     }
 
     var ErrorHandler = {
@@ -699,6 +709,11 @@
 
     var router = new VueRouter({
         mode: 'hash',
+        linkActiveClass: 'active',
+        linkExactActiveClass: 'active',
+        scrollBehavior: function () {
+            return { x: 0, y: 0 };
+        },
         routes: [
             { path: '/clients', component: ClientsView },
             { path: '/produits', component: ProduitsView },
@@ -712,3 +727,5 @@
         router: router
     }).$mount('#app');
 })(window);
+
+

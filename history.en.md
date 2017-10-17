@@ -1,0 +1,87 @@
+# Repository History
+
+This document preserves the README content that accompanied each commit in the `vue` repository.
+
+## 2017-10-17 | TBD
+
+### Vue.js 2.5 Upgrade
+- Upgraded to Vue 2.5.3 and Vue Router 3.0.1 (official Vue 2.5 support, uniform active classes, scrollBehavior).
+- Replaced vue-resource with Axios 0.16 (shared HTTP client with baseURL, JSON headers, normalized network errors).
+- Enabled Vue.config.errorHandler and silenced productionTip for better diagnostics.
+- Router now resets scroll position after navigation while keeping existing CRUD flows intact.
+- README and portfolio entries updated to reflect the new stack.
+
+## 2016-11-15 | 250128c
+
+### Vue.js 2.0 Application for WebApiApp
+This interface targets the **WebApiApp** (.NET Framework) project while adopting the ecosystem built around Vue 2.0.3, Vue Router 2.0.1, and vue-resource 1.0.3.
+
+#### Key improvements
+- Migration to Vue 2: new directives (`router-link`, `:key`, the `@`/`:` shortcuts), Router 2.x, and a root instance declared with `new Vue({ router })`.
+- Components rewritten with Vue 2 options, sharing mixins and helpers for error handling and formatting.
+- HTTP calls updated for vue-resource 1.x (`response.body`, default configuration, `API_ROOT` override).
+- Full retention of the CRUD journeys (clients, products, invoices, invoice lines) and of all UI-side validations.
+
+#### Structure
+- `index.html`: entry point, CDN dependencies, and `<script type="text/x-template">` layout snippets.
+- `css/app.css`: supplemental Bootstrap styling.
+- `js/services.js`: vue-resource configuration, URL construction, and exposure of `apiService`.
+- `js/app.js`: utility mixins, Vue 2 components, router definition, and bootstrap code.
+
+#### Prerequisites
+1. Publish or host **WebApiApp** (IIS Express, IIS, self-host, etc.) and note the API root URL (`http://localhost:xxxx/api` by default).
+2. Allow XHR requests to that URL (same origin or properly configured CORS).
+3. Provide the authentication required by `[Authorize]` controllers (bearer token, cookie, IIS configuration, and so on).
+
+#### Usage
+1. Serve the static files (IIS, `http-server`, `lite-server`, etc.) or open `index.html` if the browser accepts cross-origin requests.
+2. When the API lives on another host/port, define the constant before `js/services.js`:
+
+   ```html
+   <script>
+       window.__API_ROOT__ = 'http://localhost:5000/api';
+   </script>
+   ```
+
+3. Explore the interface:
+   - **Clients**: create, update, delete.
+   - **Products**: create, update, delete.
+   - **Invoices**: create, update (while keeping detail lines), delete.
+   - **Invoice details**: browse and edit line items live.
+
+Error messages surface the responses returned by WebApiApp (validation issues, HTTP status codes, authentication problems). Adjust `js/app.js` (the `ErrorHandler` mixin) if your API exposes a different payload.
+
+## 2015-12-03 | 7bc37c3
+
+### Vue.js Application for WebApiApp
+This interface was built to consume the **WebApiApp** (.NET Framework) project using the Vue ecosystem: Vue 1.0, vue-router 0.7, and vue-resource 0.7.
+
+#### Structure
+- `index.html`: entry point with CDN dependencies and view templates.
+- `css/app.css`: complementary styling.
+- `js/services.js`: vue-resource configuration and a thin HTTP wrapper.
+- `js/app.js`: router declaration and CRUD components (clients, products, invoices, details).
+
+#### Prerequisites
+1. Publish or host **WebApiApp** (for instance IIS Express or IIS) and note the API root URL (`http://localhost:xxxx/api` by default).
+2. Ensure the browser allows XHR calls to that endpoint (same origin or CORS enabled).
+3. Web API controllers require `[Authorize]`: provide a token or configure authentication for your environment.
+
+#### Usage
+1. Serve the static files (IIS, `http-server`, built-in hosting, etc.) or open `index.html` directly if cross-origin requests are permitted.
+2. When the API is not reachable from the same origin, insert before `js/services.js` in `index.html`:
+
+   ```html
+   <script>
+       window.__API_ROOT__ = 'http://localhost:5000/api';
+   </script>
+   ```
+
+3. Navigate through the UI:
+   - **Clients**: create, update, delete.
+   - **Products**: create, update, delete.
+   - **Invoices**: create, update (keeping their details), delete.
+   - **Invoice details**: manage line items with the dedicated view.
+
+Error notifications relay the messages coming back from WebApiApp (validation failures, HTTP status codes, authentication problems).
+

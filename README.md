@@ -1,31 +1,31 @@
-# Application Vue.js 2.0 pour WebApiApp
+# Application Vue.js 2.5 pour WebApiApp
 
-Cette interface consomme le projet **WebApiApp** (.NET Framework) en tirant parti de l'écosystème : Vue 2.0.3, Vue Router 2.0.1 et vue-resource 1.0.3.
+Interface monopage qui consomme l'API **WebApiApp** (.NET Framework) en s'appuyant sur les outils : Vue 2.5.3, Vue Router 3.0.1 et Axios 0.16.
 
-## Principales évolutions
+## Nouveautes de la mise a jour
 
-- Migration vers Vue 2 : nouvelles directives (`router-link`, `:key`, raccourcis `@`/`:`), routeur 2.x et instance racine `new Vue({ router })`.
-- Composants réécrits en options Vue 2 avec partage de mixins et helpers (gestion d'erreurs, formatages).
-- Adaptation des appels HTTP à vue-resource 1.x (`response.body`, configuration par défaut, surcharge `API_ROOT`).
-- Conservation intégrale des parcours CRUD (clients, produits, factures, détails de facture) et des validations côté interface.
+- Passage a Vue 2.5 (nouveau rendu plus performant, meilleure verification des erreurs et `Vue.config.errorHandler` configure par defaut).
+- Migration vers Vue Router 3 (support officiel de Vue 2.5, `scrollBehavior` et gestion centralisee des classes actives).
+- Remplacement de vue-resource par Axios 0.16 avec un client preconfigure (baseURL, en-tetes JSON, normalisation des erreurs reseau).
+- Ajustement du routeur (lien actif, remontee automatique en haut de page) et enrichissement des composants existants sans changer les parcours CRUD.
 
-## Structure
+## Structure des sources
 
-- `index.html` : point d'entrée, dépendances CDN et gabarits `<script type="text/x-template">`.
-- `css/app.css` : styles complémentaires Bootstrap.
-- `js/services.js` : configuration de vue-resource, construction des URL et exposition d'`apiService`.
-- `js/app.js` : mixins utilitaires, composants Vue 2, définition du routeur et bootstrap.
+- `index.html` : page d'entree, dependances CDN, gabarits de composants et montage.
+- `css/app.css` : styles complementaires a Bootstrap 3.
+- `js/services.js` : client Axios partage, construction des URLs et helpers REST.
+- `js/app.js` : mixins, composants Vue 2.5, routes Vue Router 3 et bootstrap.
 
-## Pré-requis
+## Prerequis
 
-1. Publier ou héberger **WebApiApp** (IIS Express, IIS, self-host, etc.) et noter l'URL racine de l'API (`http://localhost:xxxx/api` par défaut).
-2. Autoriser les requêtes XHR vers cette URL (même domaine ou CORS configuré).
-3. Prévoir l'authentification requise par les contrôleurs `[Authorize]` (token bearer, cookie, configuration IIS...).
+1. Deployer **WebApiApp** (IIS Express, IIS, self-host...) et noter l'URL de base (`http://localhost:5000/api` par defaut).
+2. Autoriser les requetes XHR entre l'application Vue et l'API (meme domaine ou CORS active).
+3. Fournir l'authentification attendue par les controleurs `[Authorize]` (Bearer, cookie, configuration IIS...).
 
 ## Utilisation
 
-1. Servir les fichiers statiques (IIS, `http-server`, `lite-server`, etc.) ou ouvrir `index.html` si votre navigateur autorise les requêtes cross-origin.
-2. Si l'API est hébergée sur un autre domaine/port, définir la constante avant `js/services.js` :
+1. Servir ce dossier (IIS, `http-server`, `lite-server`, etc.) ou ouvrir `index.html` si le navigateur autorise les requetes cross-origin.
+2. En cas d'hébergement de l'API sur un autre domaine/port, definir la constante avant `js/services.js` :
 
    ```html
    <script>
@@ -33,10 +33,10 @@ Cette interface consomme le projet **WebApiApp** (.NET Framework) en tirant part
    </script>
    ```
 
-3. Naviguer dans l'interface :
-   - **Clients** : création, modification, suppression.
-   - **Produits** : création, modification, suppression.
-   - **Factures** : création, modification (avec conservation automatique des détails), suppression.
-   - **Détails de facture** : consultation et édition dynamique des lignes.
+3. Naviguer dans les ecrans :
+   - **Clients** : creation, mise a jour, suppression.
+   - **Produits** : creation, mise a jour, suppression.
+   - **Factures** : creation, edition, suppression.
+   - **Details de facture** : consultation et edition des lignes.
 
-Les messages d'erreur affichent les retours de WebApiApp (validations, statuts HTTP, problèmes d'authentification). Ajustez au besoin le comportement dans `js/app.js` (mixin `ErrorHandler`) si votre API renvoie un format personnalisé.
+Les erreurs remontees par l'API sont affichees dans les panneaux d'alerte (messages ValidationMessage, `error_description`, etc.). Le mixin `ErrorHandler` reste centralise pour adapter ce comportement si besoin.

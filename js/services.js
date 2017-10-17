@@ -2,19 +2,39 @@
     'use strict';
 
     if (!window.Vue) {
-        throw new Error('Vue doit être chargé avant services.js');
+        throw new Error('Vue doit etre charge avant services.js');
     }
 
-    if (!window.VueResource) {
-        throw new Error('VueResource (vue-resource) doit être chargé avant services.js');
+    if (!window.axios) {
+        throw new Error('Axios doit etre charge avant services.js');
     }
-
-    Vue.use(window.VueResource);
 
     var API_ROOT = window.__API_ROOT__ || '/api';
 
-    Vue.http.options.root = API_ROOT;
-    Vue.http.options.emulateJSON = false;
+    var http = window.axios.create({
+        baseURL: API_ROOT,
+        headers: {
+            'Accept': 'application/json',
+            'Content-Type': 'application/json'
+        },
+        withCredentials: false
+    });
+
+    function normalizePromise(promise) {
+        return promise.catch(function (error) {
+            if (error && error.response) {
+                return Promise.reject(error.response);
+            }
+            if (error && error.request) {
+                return Promise.reject({
+                    status: 0,
+                    statusText: error.message || 'Network error',
+                    data: null
+                });
+            }
+            return Promise.reject(error);
+        });
+    }
 
     function buildUrl() {
         var parts = [];
@@ -30,64 +50,64 @@
 
     window.apiService = {
         listClients: function () {
-            return Vue.http.get('clients');
+            return normalizePromise(http.get('clients'));
         },
         getClient: function (identifiant) {
-            return Vue.http.get(buildUrl('clients', identifiant));
+            return normalizePromise(http.get(buildUrl('clients', identifiant)));
         },
         createClient: function (payload) {
-            return Vue.http.post('clients', payload);
+            return normalizePromise(http.post('clients', payload));
         },
         updateClient: function (identifiant, payload) {
-            return Vue.http.put(buildUrl('clients', identifiant), payload);
+            return normalizePromise(http.put(buildUrl('clients', identifiant), payload));
         },
         deleteClient: function (identifiant) {
-            return Vue.http.delete(buildUrl('clients', identifiant));
+            return normalizePromise(http.delete(buildUrl('clients', identifiant)));
         },
         listProduits: function () {
-            return Vue.http.get('produits');
+            return normalizePromise(http.get('produits'));
         },
         getProduit: function (reference) {
-            return Vue.http.get(buildUrl('produits', reference));
+            return normalizePromise(http.get(buildUrl('produits', reference)));
         },
         createProduit: function (payload) {
-            return Vue.http.post('produits', payload);
+            return normalizePromise(http.post('produits', payload));
         },
         updateProduit: function (reference, payload) {
-            return Vue.http.put(buildUrl('produits', reference), payload);
+            return normalizePromise(http.put(buildUrl('produits', reference), payload));
         },
         deleteProduit: function (reference) {
-            return Vue.http.delete(buildUrl('produits', reference));
+            return normalizePromise(http.delete(buildUrl('produits', reference)));
         },
         listFactures: function () {
-            return Vue.http.get('factures');
+            return normalizePromise(http.get('factures'));
         },
         getFacture: function (numero) {
-            return Vue.http.get(buildUrl('factures', numero));
+            return normalizePromise(http.get(buildUrl('factures', numero)));
         },
         createFacture: function (payload) {
-            return Vue.http.post('factures', payload);
+            return normalizePromise(http.post('factures', payload));
         },
         updateFacture: function (numero, payload) {
-            return Vue.http.put(buildUrl('factures', numero), payload);
+            return normalizePromise(http.put(buildUrl('factures', numero), payload));
         },
         deleteFacture: function (numero) {
-            return Vue.http.delete(buildUrl('factures', numero));
+            return normalizePromise(http.delete(buildUrl('factures', numero)));
         },
         listFactureDetails: function (numero) {
-            return Vue.http.get(buildUrl('factures', numero, 'details'));
+            return normalizePromise(http.get(buildUrl('factures', numero, 'details')));
         },
         getFactureDetail: function (numero, reference) {
-            return Vue.http.get(buildUrl('factures', numero, 'details', reference));
+            return normalizePromise(http.get(buildUrl('factures', numero, 'details', reference)));
         },
         createFactureDetail: function (numero, payload) {
-            return Vue.http.post(buildUrl('factures', numero, 'details'), payload);
+            return normalizePromise(http.post(buildUrl('factures', numero, 'details'), payload));
         },
         updateFactureDetail: function (numero, reference, payload) {
-            return Vue.http.put(buildUrl('factures', numero, 'details', reference), payload);
+            return normalizePromise(http.put(buildUrl('factures', numero, 'details', reference), payload));
         },
         deleteFactureDetail: function (numero, reference) {
-            return Vue.http.delete(buildUrl('factures', numero, 'details', reference));
+            return normalizePromise(http.delete(buildUrl('factures', numero, 'details', reference)));
         }
     };
 })(window);
