@@ -2,10 +2,14 @@
     'use strict';
 
     if (!window.Vue || !window.apiService) {
-        throw new Error('Vue et apiService doivent �tre charg�s avant app.js');
+        throw new Error('Vue et apiService doivent etre charges avant app.js');
     }
 
     Vue.config.productionTip = false;
+
+    if (typeof Vue.config.devtools === 'undefined') {
+        Vue.config.devtools = true;
+    }
 
     if (Vue.config.errorHandler == null) {
         Vue.config.errorHandler = function (err, vm, info) {
@@ -14,6 +18,16 @@
             }
         };
     }
+
+    var sharedState = Vue.observable({
+        clients: [],
+        produits: []
+    });
+
+    var pendingLoads = {
+        clients: null,
+        produits: null
+    };
 
     var ErrorHandler = {
         methods: {
@@ -37,10 +51,10 @@
                 }
 
                 if (response.status === 401) {
-                    this.errors.push('Authentification requise pour accéder à l\'API.');
+                    this.errors.push('Authentification requise pour acceder a l\'API.');
                 }
 
-                var body = response.body || response.data;
+                var body = response.data || response.body;
 
                 if (body) {
                     if (typeof body === 'string') {
@@ -51,6 +65,8 @@
                         message = body.error_description;
                     } else if (body.error) {
                         message = body.error;
+                    } else if (body.errors && body.errors.length) {
+                        message = body.errors.join(', ');
                     }
                 }
 
@@ -70,11 +86,65 @@
             return null;
         }
 
+        if (typeof response.data !== 'undefined') {
+            return response.data;
+        }
+
         if (typeof response.body !== 'undefined') {
             return response.body;
         }
 
-        return response.data;
+        return null;
+    }
+
+    function loadClients(force) {
+        if (!force) {
+            if (sharedState.clients.length) {
+                return Promise.resolve(sharedState.clients);
+            }
+
+            if (pendingLoads.clients) {
+                return pendingLoads.clients;
+            }
+        }
+
+        var request = apiService.listClients().then(function (response) {
+            var data = getResponseData(response) || [];
+            sharedState.clients = data;
+            pendingLoads.clients = null;
+            return data;
+        }, function (error) {
+            pendingLoads.clients = null;
+            return Promise.reject(error);
+        });
+
+        pendingLoads.clients = request;
+        return request;
+    }
+
+    function loadProduits(force) {
+        if (!force) {
+            if (sharedState.produits.length) {
+                return Promise.resolve(sharedState.produits);
+            }
+
+            if (pendingLoads.produits) {
+                return pendingLoads.produits;
+            }
+        }
+
+        var request = apiService.listProduits().then(function (response) {
+            var data = getResponseData(response) || [];
+            sharedState.produits = data;
+            pendingLoads.produits = null;
+            return data;
+        }, function (error) {
+            pendingLoads.produits = null;
+            return Promise.reject(error);
+        });
+
+        pendingLoads.produits = request;
+        return request;
     }
 
     function copyClient(source) {
@@ -182,8 +252,8 @@
         mixins: [ErrorHandler],
         data: function () {
             return {
+                state: sharedState,
                 loading: false,
-                clients: [],
                 form: copyClient(),
                 editingIdentifiant: null,
                 editorVisible: false,
@@ -191,6 +261,9 @@
             };
         },
         computed: {
+            clients: function () {
+                return this.state.clients;
+            },
             showEditor: function () {
                 return this.editorVisible;
             },
@@ -198,22 +271,30 @@
                 return this.editingIdentifiant !== null;
             },
             editorTitle: function () {
-                return this.isEditing ? 'Modifier le client' : 'Créer un client';
+                return this.isEditing ? 'Modifier le client' : 'Creer un client';
             }
         },
         created: function () {
             this.fetchClients();
         },
         methods: {
-            fetchClients: function () {
+            fetchClients: function (options) {
                 var self = this;
+                var force = options && options.force;
+
+                if (!force && self.clients.length) {
+                    return Promise.resolve(self.clients);
+                }
+
                 self.loading = true;
-                apiService.listClients().then(function (response) {
-                    self.clients = getResponseData(response) || [];
+
+                return loadClients(force).then(function (data) {
                     self.loading = false;
-                }, function (response) {
+                    return data;
+                }, function (error) {
                     self.loading = false;
-                    self.handleHttpError(response);
+                    self.handleHttpError(error);
+                    return Promise.reject(error);
                 });
             },
             startCreate: function () {
@@ -256,13 +337,15 @@
                     Email: self.form.email
                 };
 
-                var action = self.isEditing ? apiService.updateClient(self.editingIdentifiant, payload) : apiService.createClient(payload);
+                var action = self.isEditing ?
+                    apiService.updateClient(self.editingIdentifiant, payload) :
+                    apiService.createClient(payload);
 
                 action.then(function () {
-                    self.fetchClients();
+                    self.fetchClients({ force: true });
                     self.cancel();
-                }, function (response) {
-                    self.handleHttpError(response);
+                }, function (error) {
+                    self.handleHttpError(error);
                 });
             },
             remove: function (client) {
@@ -274,9 +357,9 @@
                 }
 
                 apiService.deleteClient(client.Identifiant).then(function () {
-                    self.fetchClients();
-                }, function (response) {
-                    self.handleHttpError(response);
+                    self.fetchClients({ force: true });
+                }, function (error) {
+                    self.handleHttpError(error);
                 });
             }
         }
@@ -287,8 +370,8 @@
         mixins: [ErrorHandler],
         data: function () {
             return {
+                state: sharedState,
                 loading: false,
-                produits: [],
                 form: copyProduit(),
                 editingReference: null,
                 editorVisible: false,
@@ -296,6 +379,9 @@
             };
         },
         computed: {
+            produits: function () {
+                return this.state.produits;
+            },
             showEditor: function () {
                 return this.editorVisible;
             },
@@ -303,7 +389,7 @@
                 return this.editingReference !== null;
             },
             editorTitle: function () {
-                return this.isEditing ? 'Modifier le produit' : 'Créer un produit';
+                return this.isEditing ? 'Modifier le produit' : 'Creer un produit';
             }
         },
         created: function () {
@@ -311,15 +397,23 @@
         },
         methods: {
             formatCurrency: formatCurrency,
-            fetchProduits: function () {
+            fetchProduits: function (options) {
                 var self = this;
+                var force = options && options.force;
+
+                if (!force && self.produits.length) {
+                    return Promise.resolve(self.produits);
+                }
+
                 self.loading = true;
-                apiService.listProduits().then(function (response) {
-                    self.produits = getResponseData(response) || [];
+
+                return loadProduits(force).then(function (data) {
                     self.loading = false;
-                }, function (response) {
+                    return data;
+                }, function (error) {
                     self.loading = false;
-                    self.handleHttpError(response);
+                    self.handleHttpError(error);
+                    return Promise.reject(error);
                 });
             },
             startCreate: function () {
@@ -345,15 +439,15 @@
                 self.resetErrors();
 
                 if (!self.form.reference) {
-                    self.errors.push('La référence est requise.');
+                    self.errors.push('La reference est requise.');
                 }
 
                 if (!self.form.designation) {
-                    self.errors.push('La désignation est requise.');
+                    self.errors.push('La designation est requise.');
                 }
 
                 if (self.form.prixUnitaire === null || typeof self.form.prixUnitaire === 'undefined' || isNaN(self.form.prixUnitaire)) {
-                    self.errors.push('Le prix unitaire doit être un nombre.');
+                    self.errors.push('Le prix unitaire doit etre un nombre.');
                 }
 
                 if (self.errors.length) {
@@ -366,13 +460,15 @@
                     PrixUnitaire: parseFloat(self.form.prixUnitaire)
                 };
 
-                var action = self.isEditing ? apiService.updateProduit(self.editingReference, payload) : apiService.createProduit(payload);
+                var action = self.isEditing ?
+                    apiService.updateProduit(self.editingReference, payload) :
+                    apiService.createProduit(payload);
 
                 action.then(function () {
-                    self.fetchProduits();
+                    self.fetchProduits({ force: true });
                     self.cancel();
-                }, function (response) {
-                    self.handleHttpError(response);
+                }, function (error) {
+                    self.handleHttpError(error);
                 });
             },
             remove: function (produit) {
@@ -384,9 +480,9 @@
                 }
 
                 apiService.deleteProduit(produit.Reference).then(function () {
-                    self.fetchProduits();
-                }, function (response) {
-                    self.handleHttpError(response);
+                    self.fetchProduits({ force: true });
+                }, function (error) {
+                    self.handleHttpError(error);
                 });
             }
         }
@@ -397,9 +493,9 @@
         mixins: [ErrorHandler],
         data: function () {
             return {
+                state: sharedState,
                 loading: false,
                 factures: [],
-                clients: [],
                 form: defaultFactureForm(),
                 editingNumero: null,
                 editorVisible: false,
@@ -407,6 +503,9 @@
             };
         },
         computed: {
+            clients: function () {
+                return this.state.clients;
+            },
             showEditor: function () {
                 return this.editorVisible;
             },
@@ -414,33 +513,28 @@
                 return this.editingNumero !== null;
             },
             editorTitle: function () {
-                return this.isEditing ? 'Modifier la facture' : 'Créer une facture';
+                return this.isEditing ? 'Modifier la facture' : 'Creer une facture';
             }
         },
         created: function () {
-            this.fetchClients();
+            var self = this;
+            loadClients(false).catch(function (error) {
+                self.handleHttpError(error);
+            });
             this.fetchFactures();
         },
         methods: {
             formatCurrency: formatCurrency,
             formatDate: formatDateDisplay,
-            fetchClients: function () {
-                var self = this;
-                apiService.listClients().then(function (response) {
-                    self.clients = getResponseData(response) || [];
-                }, function (response) {
-                    self.handleHttpError(response);
-                });
-            },
             fetchFactures: function () {
                 var self = this;
                 self.loading = true;
                 apiService.listFactures().then(function (response) {
                     self.factures = getResponseData(response) || [];
                     self.loading = false;
-                }, function (response) {
+                }, function (error) {
                     self.loading = false;
-                    self.handleHttpError(response);
+                    self.handleHttpError(error);
                 });
             },
             startCreate: function () {
@@ -448,6 +542,10 @@
                 this.form = defaultFactureForm();
                 this.editingNumero = null;
                 this.editorVisible = true;
+                var self = this;
+                loadClients(false).catch(function (error) {
+                    self.handleHttpError(error);
+                });
             },
             startEdit: function (facture) {
                 this.resetErrors();
@@ -458,6 +556,10 @@
                 };
                 this.editingNumero = facture.Numero;
                 this.editorVisible = true;
+                var self = this;
+                loadClients(false).catch(function (error) {
+                    self.handleHttpError(error);
+                });
             },
             cancel: function () {
                 this.resetErrors();
@@ -478,16 +580,16 @@
                 self.resetErrors();
 
                 if (!self.form.numero) {
-                    self.errors.push('Le numéro est requis.');
+                    self.errors.push('Le numero est requis.');
                 }
 
                 if (!self.form.dateEmission) {
-                    self.errors.push('La date d\'émission est requise.');
+                    self.errors.push('La date d\'emission est requise.');
                 }
 
                 var selectedClient = self.findClientById(self.form.clientIdentifiant);
                 if (!selectedClient) {
-                    self.errors.push('Un client doit être sélectionné.');
+                    self.errors.push('Un client doit etre selectionne.');
                 }
 
                 if (self.errors.length) {
@@ -514,13 +616,15 @@
                     }
                 }
 
-                var action = self.isEditing ? apiService.updateFacture(self.editingNumero, payload) : apiService.createFacture(payload);
+                var action = self.isEditing ?
+                    apiService.updateFacture(self.editingNumero, payload) :
+                    apiService.createFacture(payload);
 
                 action.then(function () {
                     self.fetchFactures();
                     self.cancel();
-                }, function (response) {
-                    self.handleHttpError(response);
+                }, function (error) {
+                    self.handleHttpError(error);
                 });
             },
             remove: function (facture) {
@@ -533,8 +637,8 @@
 
                 apiService.deleteFacture(facture.Numero).then(function () {
                     self.fetchFactures();
-                }, function (response) {
-                    self.handleHttpError(response);
+                }, function (error) {
+                    self.handleHttpError(error);
                 });
             },
             viewDetails: function (facture) {
@@ -551,6 +655,7 @@
         mixins: [ErrorHandler],
         data: function () {
             return {
+                state: sharedState,
                 facture: {
                     Numero: '',
                     DateEmission: null,
@@ -559,7 +664,6 @@
                     TotalHT: 0
                 },
                 details: [],
-                produits: [],
                 form: defaultDetailForm(),
                 isEditing: false,
                 loading: false,
@@ -567,8 +671,11 @@
             };
         },
         computed: {
+            produits: function () {
+                return this.state.produits;
+            },
             editorTitle: function () {
-                return this.isEditing ? 'Modifier le détail' : 'Ajouter un détail';
+                return this.isEditing ? 'Modifier le detail' : 'Ajouter un detail';
             }
         },
         created: function () {
@@ -607,22 +714,20 @@
                     if (data) {
                         self.facture = data;
                     }
-                }, function (response) {
-                    self.handleHttpError(response);
+                }, function (error) {
+                    self.handleHttpError(error);
                 });
 
                 apiService.listFactureDetails(numero).then(function (response) {
                     self.details = getResponseData(response) || [];
                     self.loading = false;
-                }, function (response) {
+                }, function (error) {
                     self.loading = false;
-                    self.handleHttpError(response);
+                    self.handleHttpError(error);
                 });
 
-                apiService.listProduits().then(function (response) {
-                    self.produits = getResponseData(response) || [];
-                }, function (response) {
-                    self.handleHttpError(response);
+                loadProduits(false).catch(function (error) {
+                    self.handleHttpError(error);
                 });
 
                 self.cancel();
@@ -659,11 +764,11 @@
                 }
 
                 if (!self.form.quantite || isNaN(self.form.quantite) || self.form.quantite <= 0) {
-                    self.errors.push('La quantité doit être un nombre positif.');
+                    self.errors.push('La quantite doit etre un nombre positif.');
                 }
 
                 if (self.form.prixUnitaire === null || typeof self.form.prixUnitaire === 'undefined' || isNaN(self.form.prixUnitaire)) {
-                    self.errors.push('Le prix unitaire doit être un nombre.');
+                    self.errors.push('Le prix unitaire doit etre un nombre.');
                 }
 
                 var produit = self.findProduit(self.form.reference);
@@ -682,26 +787,28 @@
                     TotalLigne: parseFloat(self.form.quantite * self.form.prixUnitaire)
                 };
 
-                var action = self.isEditing ? apiService.updateFactureDetail(numero, self.form.reference, payload) : apiService.createFactureDetail(numero, payload);
+                var action = self.isEditing ?
+                    apiService.updateFactureDetail(numero, self.form.reference, payload) :
+                    apiService.createFactureDetail(numero, payload);
 
                 action.then(function () {
                     self.loadData();
-                }, function (response) {
-                    self.handleHttpError(response);
+                }, function (error) {
+                    self.handleHttpError(error);
                 });
             },
             remove: function (detail) {
                 var self = this;
                 self.resetErrors();
 
-                if (!window.confirm('Supprimer le détail pour le produit "' + detail.Produit.Reference + '" ?')) {
+                if (!window.confirm('Supprimer le detail pour le produit "' + detail.Produit.Reference + '" ?')) {
                     return;
                 }
 
                 apiService.deleteFactureDetail(self.$route.params.numero, detail.Produit.Reference).then(function () {
                     self.loadData();
-                }, function (response) {
-                    self.handleHttpError(response);
+                }, function (error) {
+                    self.handleHttpError(error);
                 });
             }
         }
@@ -727,5 +834,3 @@
         router: router
     }).$mount('#app');
 })(window);
-
-

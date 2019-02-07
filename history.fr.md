@@ -1,6 +1,14 @@
-# Historique du dépôt
+# Historique du depot
 
-Ce document reprend, pour chaque commit du dépôt ue, le contenu du README tel qu’il était au moment de la révision.
+Ce document reprend, pour chaque commit du depot Vue, le contenu du README tel qu'il etait au moment de la revision.
+
+## 2019-02-07 | HEAD
+
+### Application Vue.js 2.6 pour WebApiApp
+- Migration vers Vue 2.6.1 et Vue Router 3.0.2 (nouveau moteur de slots, classes actives harmonisees, `scrollBehavior` par defaut).
+- Adoption d'Axios 0.18 avec normalisation des erreurs et deduplication des chargements REST (`Vue.observable` partage).
+- Introduction d'un magasin reactif mutualise pour les listes Clients/Produits et ajustement des composants CRUD.
+- Documentation (README, portfolio) mise a jour pour decrire la pile 2019 et les nouvelles pratiques.
 
 ## 2017-10-17 | TBD
 

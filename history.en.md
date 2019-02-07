@@ -2,6 +2,14 @@
 
 This document preserves the README content that accompanied each commit in the `vue` repository.
 
+## 2019-02-07 | HEAD
+
+### Vue.js 2.6 Refresh
+- Upgraded to Vue 2.6.1 and Vue Router 3.0.2 (new slot system, consistent active classes, default `scrollBehavior`).
+- Adopted Axios 0.18 with normalised error payloads, shared HTTP client, and duplicate-load protection.
+- Introduced a shared reactive store via `Vue.observable` so client/product lists are reused across CRUD screens.
+- Updated README and portfolio entries to document the 2019 stack and recommended practices.
+
 ## 2017-10-17 | TBD
 
 ### Vue.js 2.5 Upgrade
