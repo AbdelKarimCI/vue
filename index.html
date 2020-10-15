@@ -16,14 +16,20 @@
                     <span class="navbar-brand">Facturation</span>
                 </div>
                 <ul class="nav navbar-nav">
-                    <router-link tag="li" to="/clients" exact active-class="active">
-                        <a>Clients</a>
+                    <router-link to="/clients" custom v-slot="{ navigate, href, isExactActive }">
+                        <li :class="{ active: isExactActive }">
+                            <a :href="href" @click.prevent="navigate">Clients</a>
+                        </li>
                     </router-link>
-                    <router-link tag="li" to="/produits" exact active-class="active">
-                        <a>Produits</a>
+                    <router-link to="/produits" custom v-slot="{ navigate, href, isExactActive }">
+                        <li :class="{ active: isExactActive }">
+                            <a :href="href" @click.prevent="navigate">Produits</a>
+                        </li>
                     </router-link>
-                    <router-link tag="li" to="/factures" exact active-class="active">
-                        <a>Factures</a>
+                    <router-link to="/factures" custom v-slot="{ navigate, href, isExactActive, isActive }">
+                        <li :class="{ active: isActive }">
+                            <a :href="href" @click.prevent="navigate">Factures</a>
+                        </li>
                     </router-link>
                 </ul>
             </div>
@@ -34,8 +40,8 @@
         </div>
     </div>
 
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/vue/2.6.1/vue.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/vue-router/3.0.2/vue-router.min.js"></script>
+    <script src="https://unpkg.com/vue@3.0.0/dist/vue.global.prod.js"></script>
+    <script src="https://unpkg.com/vue-router@4.0.0-rc.3/dist/vue-router.global.prod.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/axios/0.18.0/axios.min.js"></script>
 
     <script type="text/x-template" id="clients-template">

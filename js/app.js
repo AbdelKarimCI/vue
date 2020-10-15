@@ -1,25 +1,27 @@
 (function (window) {
     'use strict';
 
-    if (!window.Vue || !window.apiService) {
-        throw new Error('Vue et apiService doivent etre charges avant app.js');
+    if (!window.Vue || !window.VueRouter || !window.apiService) {
+        throw new Error('Vue, VueRouter et apiService doivent etre charges avant app.js');
     }
 
-    Vue.config.productionTip = false;
+    var VueExports = window.Vue;
+    var RouterExports = window.VueRouter;
+    var apiService = window.apiService;
 
-    if (typeof Vue.config.devtools === 'undefined') {
-        Vue.config.devtools = true;
-    }
+    var createApp = VueExports.createApp;
+    var reactive = VueExports.reactive;
+    var ref = VueExports.ref;
+    var computed = VueExports.computed;
+    var watch = VueExports.watch;
+    var onMounted = VueExports.onMounted;
 
-    if (Vue.config.errorHandler == null) {
-        Vue.config.errorHandler = function (err, vm, info) {
-            if (window.console && typeof window.console.error === 'function') {
-                window.console.error('[Vue error] ' + info, err);
-            }
-        };
-    }
+    var createRouter = RouterExports.createRouter;
+    var createWebHashHistory = RouterExports.createWebHashHistory;
+    var useRoute = RouterExports.useRoute;
+    var useRouter = RouterExports.useRouter;
 
-    var sharedState = Vue.observable({
+    var sharedState = reactive({
         clients: [],
         produits: []
     });
@@ -29,57 +31,67 @@
         produits: null
     };
 
-    var ErrorHandler = {
-        methods: {
-            resetErrors: function () {
-                if (this.errors && this.errors.splice) {
-                    this.errors.splice(0, this.errors.length);
-                }
-            },
-            handleHttpError: function (response) {
-                this.resetErrors();
-                var message;
+    function useErrors() {
+        var errors = ref([]);
 
-                if (!response) {
-                    this.errors.push('Erreur inconnue.');
-                    return;
-                }
+        function resetErrors() {
+            errors.value.splice(0, errors.value.length);
+        }
 
-                if (response.status === 0) {
-                    this.errors.push('Impossible de joindre le service Web API.');
-                    return;
-                }
+        function pushError(message) {
+            errors.value.push(message);
+        }
 
-                if (response.status === 401) {
-                    this.errors.push('Authentification requise pour acceder a l\'API.');
-                }
+        function handleHttpError(response) {
+            resetErrors();
 
-                var body = response.data || response.body;
+            if (!response) {
+                pushError('Erreur inconnue.');
+                return;
+            }
 
-                if (body) {
-                    if (typeof body === 'string') {
-                        message = body;
-                    } else if (body.Message) {
-                        message = body.Message;
-                    } else if (body.error_description) {
-                        message = body.error_description;
-                    } else if (body.error) {
-                        message = body.error;
-                    } else if (body.errors && body.errors.length) {
-                        message = body.errors.join(', ');
-                    }
-                }
+            if (response.status === 0) {
+                pushError('Impossible de joindre le service Web API.');
+                return;
+            }
 
-                if (message) {
-                    this.errors.push(message);
-                }
+            if (response.status === 401) {
+                pushError('Authentification requise pour acceder a l\'API.');
+            }
 
-                if (!this.errors.length) {
-                    this.errors.push('Erreur ' + response.status + ' : ' + response.statusText);
+            var message;
+            var body = response.data || response.body;
+
+            if (body) {
+                if (typeof body === 'string') {
+                    message = body;
+                } else if (body.Message) {
+                    message = body.Message;
+                } else if (body.error_description) {
+                    message = body.error_description;
+                } else if (body.error) {
+                    message = body.error;
+                } else if (body.errors && body.errors.length) {
+                    message = body.errors.join(', ');
                 }
             }
+
+            if (message) {
+                pushError(message);
+            }
+
+            if (!errors.value.length) {
+                pushError('Erreur ' + response.status + ' : ' + (response.statusText || ''));
+            }
         }
-    };
+
+        return {
+            errors: errors,
+            resetErrors: resetErrors,
+            pushError: pushError,
+            handleHttpError: handleHttpError
+        };
+    }
 
     function getResponseData(response) {
         if (!response) {
@@ -95,88 +107,6 @@
         }
 
         return null;
-    }
-
-    function loadClients(force) {
-        if (!force) {
-            if (sharedState.clients.length) {
-                return Promise.resolve(sharedState.clients);
-            }
-
-            if (pendingLoads.clients) {
-                return pendingLoads.clients;
-            }
-        }
-
-        var request = apiService.listClients().then(function (response) {
-            var data = getResponseData(response) || [];
-            sharedState.clients = data;
-            pendingLoads.clients = null;
-            return data;
-        }, function (error) {
-            pendingLoads.clients = null;
-            return Promise.reject(error);
-        });
-
-        pendingLoads.clients = request;
-        return request;
-    }
-
-    function loadProduits(force) {
-        if (!force) {
-            if (sharedState.produits.length) {
-                return Promise.resolve(sharedState.produits);
-            }
-
-            if (pendingLoads.produits) {
-                return pendingLoads.produits;
-            }
-        }
-
-        var request = apiService.listProduits().then(function (response) {
-            var data = getResponseData(response) || [];
-            sharedState.produits = data;
-            pendingLoads.produits = null;
-            return data;
-        }, function (error) {
-            pendingLoads.produits = null;
-            return Promise.reject(error);
-        });
-
-        pendingLoads.produits = request;
-        return request;
-    }
-
-    function copyClient(source) {
-        return {
-            identifiant: source ? source.Identifiant : '',
-            nom: source ? source.Nom : '',
-            email: source ? source.Email : ''
-        };
-    }
-
-    function copyProduit(source) {
-        return {
-            reference: source ? source.Reference : '',
-            designation: source ? source.Designation : '',
-            prixUnitaire: source ? parseFloat(source.PrixUnitaire || 0) : 0
-        };
-    }
-
-    function defaultFactureForm() {
-        return {
-            numero: '',
-            dateEmission: formatDateForInput(new Date()),
-            clientIdentifiant: ''
-        };
-    }
-
-    function defaultDetailForm() {
-        return {
-            reference: '',
-            quantite: 1,
-            prixUnitaire: 0
-        };
     }
 
     function pad(value) {
@@ -247,367 +177,509 @@
         return number.toFixed(2) + ' €';
     }
 
+    function copyClient(source) {
+        return {
+            identifiant: source ? source.Identifiant : '',
+            nom: source ? source.Nom : '',
+            email: source ? source.Email : ''
+        };
+    }
+
+    function copyProduit(source) {
+        return {
+            reference: source ? source.Reference : '',
+            designation: source ? source.Designation : '',
+            prixUnitaire: source ? parseFloat(source.PrixUnitaire || 0) : 0
+        };
+    }
+
+    function defaultFactureForm() {
+        return {
+            numero: '',
+            dateEmission: formatDateForInput(new Date()),
+            clientIdentifiant: ''
+        };
+    }
+
+    function defaultDetailForm() {
+        return {
+            reference: '',
+            quantite: 1,
+            prixUnitaire: 0
+        };
+    }
+
+    function fillClientForm(target, client) {
+        var data = copyClient(client);
+        target.identifiant = data.identifiant;
+        target.nom = data.nom;
+        target.email = data.email;
+    }
+
+    function fillProduitForm(target, produit) {
+        var data = copyProduit(produit);
+        target.reference = data.reference;
+        target.designation = data.designation;
+        target.prixUnitaire = data.prixUnitaire;
+    }
+
+    function fillFactureForm(target, facture) {
+        var data = facture ? {
+            numero: facture.Numero || '',
+            dateEmission: formatDateForInput(facture.DateEmission),
+            clientIdentifiant: facture.Client ? facture.Client.Identifiant || '' : ''
+        } : defaultFactureForm();
+
+        target.numero = data.numero;
+        target.dateEmission = data.dateEmission;
+        target.clientIdentifiant = data.clientIdentifiant;
+    }
+
+    function fillDetailForm(target, detail) {
+        var data = detail ? {
+            reference: detail.Produit ? detail.Produit.Reference : '',
+            quantite: detail.Quantite,
+            prixUnitaire: detail.PrixUnitaire
+        } : defaultDetailForm();
+
+        target.reference = data.reference || '';
+        target.quantite = data.quantite || 1;
+        target.prixUnitaire = data.prixUnitaire || 0;
+    }
+
+    function loadClients(force) {
+        if (!force) {
+            if (sharedState.clients.length) {
+                return Promise.resolve(sharedState.clients);
+            }
+
+            if (pendingLoads.clients) {
+                return pendingLoads.clients;
+            }
+        }
+
+        var request = apiService.listClients().then(function (response) {
+            var data = getResponseData(response) || [];
+            sharedState.clients = data;
+            pendingLoads.clients = null;
+            return data;
+        }, function (error) {
+            pendingLoads.clients = null;
+            return Promise.reject(error);
+        });
+
+        pendingLoads.clients = request;
+        return request;
+    }
+
+    function loadProduits(force) {
+        if (!force) {
+            if (sharedState.produits.length) {
+                return Promise.resolve(sharedState.produits);
+            }
+
+            if (pendingLoads.produits) {
+                return pendingLoads.produits;
+            }
+        }
+
+        var request = apiService.listProduits().then(function (response) {
+            var data = getResponseData(response) || [];
+            sharedState.produits = data;
+            pendingLoads.produits = null;
+            return data;
+        }, function (error) {
+            pendingLoads.produits = null;
+            return Promise.reject(error);
+        });
+
+        pendingLoads.produits = request;
+        return request;
+    }
+
     var ClientsView = {
         template: '#clients-template',
-        mixins: [ErrorHandler],
-        data: function () {
-            return {
-                state: sharedState,
-                loading: false,
-                form: copyClient(),
-                editingIdentifiant: null,
-                editorVisible: false,
-                errors: []
-            };
-        },
-        computed: {
-            clients: function () {
-                return this.state.clients;
-            },
-            showEditor: function () {
-                return this.editorVisible;
-            },
-            isEditing: function () {
-                return this.editingIdentifiant !== null;
-            },
-            editorTitle: function () {
-                return this.isEditing ? 'Modifier le client' : 'Creer un client';
-            }
-        },
-        created: function () {
-            this.fetchClients();
-        },
-        methods: {
-            fetchClients: function (options) {
-                var self = this;
+        setup: function () {
+            var loading = ref(false);
+            var editorVisible = ref(false);
+            var editingIdentifiant = ref(null);
+            var form = reactive(copyClient());
+            var errorsApi = useErrors();
+
+            var clients = computed(function () {
+                return sharedState.clients;
+            });
+
+            var showEditor = computed(function () {
+                return editorVisible.value;
+            });
+
+            var isEditing = computed(function () {
+                return editingIdentifiant.value !== null;
+            });
+
+            var editorTitle = computed(function () {
+                return isEditing.value ? 'Modifier le client' : 'Creer un client';
+            });
+
+            function fetchClients(options) {
                 var force = options && options.force;
 
-                if (!force && self.clients.length) {
-                    return Promise.resolve(self.clients);
+                if (!force && sharedState.clients.length) {
+                    return Promise.resolve(sharedState.clients);
                 }
 
-                self.loading = true;
+                loading.value = true;
 
                 return loadClients(force).then(function (data) {
-                    self.loading = false;
+                    loading.value = false;
                     return data;
                 }, function (error) {
-                    self.loading = false;
-                    self.handleHttpError(error);
+                    loading.value = false;
+                    errorsApi.handleHttpError(error);
                     return Promise.reject(error);
                 });
-            },
-            startCreate: function () {
-                this.resetErrors();
-                this.form = copyClient();
-                this.editingIdentifiant = null;
-                this.editorVisible = true;
-            },
-            startEdit: function (client) {
-                this.resetErrors();
-                this.form = copyClient(client);
-                this.editingIdentifiant = client.Identifiant;
-                this.editorVisible = true;
-            },
-            cancel: function () {
-                this.resetErrors();
-                this.form = copyClient();
-                this.editingIdentifiant = null;
-                this.editorVisible = false;
-            },
-            save: function () {
-                var self = this;
-                self.resetErrors();
+            }
 
-                if (!self.form.identifiant) {
-                    self.errors.push('L\'identifiant est requis.');
+            function startCreate() {
+                errorsApi.resetErrors();
+                fillClientForm(form, null);
+                editingIdentifiant.value = null;
+                editorVisible.value = true;
+            }
+
+            function startEdit(client) {
+                errorsApi.resetErrors();
+                fillClientForm(form, client);
+                editingIdentifiant.value = client.Identifiant;
+                editorVisible.value = true;
+            }
+
+            function cancel() {
+                errorsApi.resetErrors();
+                fillClientForm(form, null);
+                editingIdentifiant.value = null;
+                editorVisible.value = false;
+            }
+
+            function save() {
+                errorsApi.resetErrors();
+
+                if (!form.identifiant) {
+                    errorsApi.pushError('L\'identifiant est requis.');
                 }
 
-                if (!self.form.nom) {
-                    self.errors.push('Le nom est requis.');
+                if (!form.nom) {
+                    errorsApi.pushError('Le nom est requis.');
                 }
 
-                if (self.errors.length) {
+                if (errorsApi.errors.value.length) {
                     return;
                 }
 
                 var payload = {
-                    Identifiant: self.form.identifiant,
-                    Nom: self.form.nom,
-                    Email: self.form.email
+                    Identifiant: form.identifiant,
+                    Nom: form.nom,
+                    Email: form.email
                 };
 
-                var action = self.isEditing ?
-                    apiService.updateClient(self.editingIdentifiant, payload) :
+                var action = isEditing.value ?
+                    apiService.updateClient(editingIdentifiant.value, payload) :
                     apiService.createClient(payload);
 
                 action.then(function () {
-                    self.fetchClients({ force: true });
-                    self.cancel();
+                    fetchClients({ force: true });
+                    cancel();
                 }, function (error) {
-                    self.handleHttpError(error);
+                    errorsApi.handleHttpError(error);
                 });
-            },
-            remove: function (client) {
-                var self = this;
-                self.resetErrors();
+            }
+
+            function remove(client) {
+                errorsApi.resetErrors();
 
                 if (!window.confirm('Supprimer le client "' + client.Identifiant + '" ?')) {
                     return;
                 }
 
                 apiService.deleteClient(client.Identifiant).then(function () {
-                    self.fetchClients({ force: true });
+                    fetchClients({ force: true });
                 }, function (error) {
-                    self.handleHttpError(error);
+                    errorsApi.handleHttpError(error);
                 });
             }
+
+            onMounted(function () {
+                fetchClients();
+            });
+
+            return {
+                errors: errorsApi.errors,
+                loading: loading,
+                form: form,
+                clients: clients,
+                showEditor: showEditor,
+                isEditing: isEditing,
+                editorTitle: editorTitle,
+                fetchClients: fetchClients,
+                startCreate: startCreate,
+                startEdit: startEdit,
+                cancel: cancel,
+                save: save,
+                remove: remove
+            };
         }
     };
 
     var ProduitsView = {
         template: '#produits-template',
-        mixins: [ErrorHandler],
-        data: function () {
-            return {
-                state: sharedState,
-                loading: false,
-                form: copyProduit(),
-                editingReference: null,
-                editorVisible: false,
-                errors: []
-            };
-        },
-        computed: {
-            produits: function () {
-                return this.state.produits;
-            },
-            showEditor: function () {
-                return this.editorVisible;
-            },
-            isEditing: function () {
-                return this.editingReference !== null;
-            },
-            editorTitle: function () {
-                return this.isEditing ? 'Modifier le produit' : 'Creer un produit';
-            }
-        },
-        created: function () {
-            this.fetchProduits();
-        },
-        methods: {
-            formatCurrency: formatCurrency,
-            fetchProduits: function (options) {
-                var self = this;
+        setup: function () {
+            var loading = ref(false);
+            var editorVisible = ref(false);
+            var editingReference = ref(null);
+            var form = reactive(copyProduit());
+            var errorsApi = useErrors();
+
+            var produits = computed(function () {
+                return sharedState.produits;
+            });
+
+            var showEditor = computed(function () {
+                return editorVisible.value;
+            });
+
+            var isEditing = computed(function () {
+                return editingReference.value !== null;
+            });
+
+            var editorTitle = computed(function () {
+                return isEditing.value ? 'Modifier le produit' : 'Creer un produit';
+            });
+
+            function fetchProduits(options) {
                 var force = options && options.force;
 
-                if (!force && self.produits.length) {
-                    return Promise.resolve(self.produits);
+                if (!force && sharedState.produits.length) {
+                    return Promise.resolve(sharedState.produits);
                 }
 
-                self.loading = true;
+                loading.value = true;
 
                 return loadProduits(force).then(function (data) {
-                    self.loading = false;
+                    loading.value = false;
                     return data;
                 }, function (error) {
-                    self.loading = false;
-                    self.handleHttpError(error);
+                    loading.value = false;
+                    errorsApi.handleHttpError(error);
                     return Promise.reject(error);
                 });
-            },
-            startCreate: function () {
-                this.resetErrors();
-                this.form = copyProduit();
-                this.editingReference = null;
-                this.editorVisible = true;
-            },
-            startEdit: function (produit) {
-                this.resetErrors();
-                this.form = copyProduit(produit);
-                this.editingReference = produit.Reference;
-                this.editorVisible = true;
-            },
-            cancel: function () {
-                this.resetErrors();
-                this.form = copyProduit();
-                this.editingReference = null;
-                this.editorVisible = false;
-            },
-            save: function () {
-                var self = this;
-                self.resetErrors();
+            }
 
-                if (!self.form.reference) {
-                    self.errors.push('La reference est requise.');
+            function startCreate() {
+                errorsApi.resetErrors();
+                fillProduitForm(form, null);
+                editingReference.value = null;
+                editorVisible.value = true;
+            }
+
+            function startEdit(produit) {
+                errorsApi.resetErrors();
+                fillProduitForm(form, produit);
+                editingReference.value = produit.Reference;
+                editorVisible.value = true;
+            }
+
+            function cancel() {
+                errorsApi.resetErrors();
+                fillProduitForm(form, null);
+                editingReference.value = null;
+                editorVisible.value = false;
+            }
+
+            function save() {
+                errorsApi.resetErrors();
+
+                if (!form.reference) {
+                    errorsApi.pushError('La reference est requise.');
                 }
 
-                if (!self.form.designation) {
-                    self.errors.push('La designation est requise.');
+                if (!form.designation) {
+                    errorsApi.pushError('La designation est requise.');
                 }
 
-                if (self.form.prixUnitaire === null || typeof self.form.prixUnitaire === 'undefined' || isNaN(self.form.prixUnitaire)) {
-                    self.errors.push('Le prix unitaire doit etre un nombre.');
+                if (form.prixUnitaire === null || typeof form.prixUnitaire === 'undefined' || isNaN(form.prixUnitaire)) {
+                    errorsApi.pushError('Le prix unitaire doit etre un nombre.');
                 }
 
-                if (self.errors.length) {
+                if (errorsApi.errors.value.length) {
                     return;
                 }
 
                 var payload = {
-                    Reference: self.form.reference,
-                    Designation: self.form.designation,
-                    PrixUnitaire: parseFloat(self.form.prixUnitaire)
+                    Reference: form.reference,
+                    Designation: form.designation,
+                    PrixUnitaire: parseFloat(form.prixUnitaire)
                 };
 
-                var action = self.isEditing ?
-                    apiService.updateProduit(self.editingReference, payload) :
+                var action = isEditing.value ?
+                    apiService.updateProduit(editingReference.value, payload) :
                     apiService.createProduit(payload);
 
                 action.then(function () {
-                    self.fetchProduits({ force: true });
-                    self.cancel();
+                    fetchProduits({ force: true });
+                    cancel();
                 }, function (error) {
-                    self.handleHttpError(error);
+                    errorsApi.handleHttpError(error);
                 });
-            },
-            remove: function (produit) {
-                var self = this;
-                self.resetErrors();
+            }
+
+            function remove(produit) {
+                errorsApi.resetErrors();
 
                 if (!window.confirm('Supprimer le produit "' + produit.Reference + '" ?')) {
                     return;
                 }
 
                 apiService.deleteProduit(produit.Reference).then(function () {
-                    self.fetchProduits({ force: true });
+                    fetchProduits({ force: true });
                 }, function (error) {
-                    self.handleHttpError(error);
+                    errorsApi.handleHttpError(error);
                 });
             }
+
+            onMounted(function () {
+                fetchProduits();
+            });
+
+            return {
+                errors: errorsApi.errors,
+                loading: loading,
+                form: form,
+                produits: produits,
+                showEditor: showEditor,
+                isEditing: isEditing,
+                editorTitle: editorTitle,
+                formatCurrency: formatCurrency,
+                fetchProduits: fetchProduits,
+                startCreate: startCreate,
+                startEdit: startEdit,
+                cancel: cancel,
+                save: save,
+                remove: remove
+            };
         }
     };
 
     var FacturesView = {
         template: '#factures-template',
-        mixins: [ErrorHandler],
-        data: function () {
-            return {
-                state: sharedState,
-                loading: false,
-                factures: [],
-                form: defaultFactureForm(),
-                editingNumero: null,
-                editorVisible: false,
-                errors: []
-            };
-        },
-        computed: {
-            clients: function () {
-                return this.state.clients;
-            },
-            showEditor: function () {
-                return this.editorVisible;
-            },
-            isEditing: function () {
-                return this.editingNumero !== null;
-            },
-            editorTitle: function () {
-                return this.isEditing ? 'Modifier la facture' : 'Creer une facture';
-            }
-        },
-        created: function () {
-            var self = this;
-            loadClients(false).catch(function (error) {
-                self.handleHttpError(error);
+        setup: function () {
+            var router = useRouter();
+            var loading = ref(false);
+            var factures = ref([]);
+            var editorVisible = ref(false);
+            var editingNumero = ref(null);
+            var form = reactive(defaultFactureForm());
+            var errorsApi = useErrors();
+
+            var clients = computed(function () {
+                return sharedState.clients;
             });
-            this.fetchFactures();
-        },
-        methods: {
-            formatCurrency: formatCurrency,
-            formatDate: formatDateDisplay,
-            fetchFactures: function () {
-                var self = this;
-                self.loading = true;
+
+            var showEditor = computed(function () {
+                return editorVisible.value;
+            });
+
+            var isEditing = computed(function () {
+                return editingNumero.value !== null;
+            });
+
+            var editorTitle = computed(function () {
+                return isEditing.value ? 'Modifier la facture' : 'Creer une facture';
+            });
+
+            function fetchFactures() {
+                loading.value = true;
+
                 apiService.listFactures().then(function (response) {
-                    self.factures = getResponseData(response) || [];
-                    self.loading = false;
+                    factures.value = getResponseData(response) || [];
+                    loading.value = false;
                 }, function (error) {
-                    self.loading = false;
-                    self.handleHttpError(error);
+                    loading.value = false;
+                    errorsApi.handleHttpError(error);
                 });
-            },
-            startCreate: function () {
-                this.resetErrors();
-                this.form = defaultFactureForm();
-                this.editingNumero = null;
-                this.editorVisible = true;
-                var self = this;
+            }
+
+            function startCreate() {
+                errorsApi.resetErrors();
+                fillFactureForm(form, null);
+                editingNumero.value = null;
+                editorVisible.value = true;
+
                 loadClients(false).catch(function (error) {
-                    self.handleHttpError(error);
+                    errorsApi.handleHttpError(error);
                 });
-            },
-            startEdit: function (facture) {
-                this.resetErrors();
-                this.form = {
-                    numero: facture.Numero,
-                    dateEmission: formatDateForInput(facture.DateEmission),
-                    clientIdentifiant: facture.Client ? facture.Client.Identifiant : ''
-                };
-                this.editingNumero = facture.Numero;
-                this.editorVisible = true;
-                var self = this;
+            }
+
+            function startEdit(facture) {
+                errorsApi.resetErrors();
+                fillFactureForm(form, facture);
+                editingNumero.value = facture.Numero;
+                editorVisible.value = true;
+
                 loadClients(false).catch(function (error) {
-                    self.handleHttpError(error);
+                    errorsApi.handleHttpError(error);
                 });
-            },
-            cancel: function () {
-                this.resetErrors();
-                this.form = defaultFactureForm();
-                this.editingNumero = null;
-                this.editorVisible = false;
-            },
-            findClientById: function (identifiant) {
-                for (var i = 0; i < this.clients.length; i++) {
-                    if (this.clients[i].Identifiant === identifiant) {
-                        return this.clients[i];
+            }
+
+            function cancel() {
+                errorsApi.resetErrors();
+                fillFactureForm(form, null);
+                editingNumero.value = null;
+                editorVisible.value = false;
+            }
+
+            function findClientById(identifiant) {
+                var list = clients.value || [];
+                for (var i = 0; i < list.length; i++) {
+                    if (list[i].Identifiant === identifiant) {
+                        return list[i];
                     }
                 }
                 return null;
-            },
-            save: function () {
-                var self = this;
-                self.resetErrors();
+            }
 
-                if (!self.form.numero) {
-                    self.errors.push('Le numero est requis.');
+            function save() {
+                errorsApi.resetErrors();
+
+                if (!form.numero) {
+                    errorsApi.pushError('Le numero est requis.');
                 }
 
-                if (!self.form.dateEmission) {
-                    self.errors.push('La date d\'emission est requise.');
+                if (!form.dateEmission) {
+                    errorsApi.pushError('La date d\'emission est requise.');
                 }
 
-                var selectedClient = self.findClientById(self.form.clientIdentifiant);
+                var selectedClient = findClientById(form.clientIdentifiant);
                 if (!selectedClient) {
-                    self.errors.push('Un client doit etre selectionne.');
+                    errorsApi.pushError('Un client doit etre selectionne.');
                 }
 
-                if (self.errors.length) {
+                if (errorsApi.errors.value.length) {
                     return;
                 }
 
                 var payload = {
-                    Numero: self.form.numero,
-                    DateEmission: formatDateForApi(self.form.dateEmission),
+                    Numero: form.numero,
+                    DateEmission: formatDateForApi(form.dateEmission),
                     Client: selectedClient,
                     Details: []
                 };
 
-                if (self.isEditing) {
+                if (isEditing.value) {
                     var existing = null;
-                    for (var i = 0; i < self.factures.length; i++) {
-                        if (self.factures[i].Numero === self.editingNumero) {
-                            existing = self.factures[i];
+                    for (var i = 0; i < factures.value.length; i++) {
+                        if (factures.value[i].Numero === editingNumero.value) {
+                            existing = factures.value[i];
                             break;
                         }
                     }
@@ -616,221 +688,282 @@
                     }
                 }
 
-                var action = self.isEditing ?
-                    apiService.updateFacture(self.editingNumero, payload) :
+                var action = isEditing.value ?
+                    apiService.updateFacture(editingNumero.value, payload) :
                     apiService.createFacture(payload);
 
                 action.then(function () {
-                    self.fetchFactures();
-                    self.cancel();
+                    fetchFactures();
+                    cancel();
                 }, function (error) {
-                    self.handleHttpError(error);
+                    errorsApi.handleHttpError(error);
                 });
-            },
-            remove: function (facture) {
-                var self = this;
-                self.resetErrors();
+            }
+
+            function remove(facture) {
+                errorsApi.resetErrors();
 
                 if (!window.confirm('Supprimer la facture "' + facture.Numero + '" ?')) {
                     return;
                 }
 
                 apiService.deleteFacture(facture.Numero).then(function () {
-                    self.fetchFactures();
+                    fetchFactures();
                 }, function (error) {
-                    self.handleHttpError(error);
+                    errorsApi.handleHttpError(error);
                 });
-            },
-            viewDetails: function (facture) {
-                this.$router.push({
+            }
+
+            function viewDetails(facture) {
+                router.push({
                     name: 'facture-details',
                     params: { numero: facture.Numero }
                 });
             }
+
+            onMounted(function () {
+                loadClients(false).catch(function (error) {
+                    errorsApi.handleHttpError(error);
+                });
+                fetchFactures();
+            });
+
+            return {
+                errors: errorsApi.errors,
+                loading: loading,
+                factures: factures,
+                form: form,
+                clients: clients,
+                showEditor: showEditor,
+                isEditing: isEditing,
+                editorTitle: editorTitle,
+                formatCurrency: formatCurrency,
+                formatDate: formatDateDisplay,
+                startCreate: startCreate,
+                startEdit: startEdit,
+                cancel: cancel,
+                save: save,
+                remove: remove,
+                viewDetails: viewDetails
+            };
         }
     };
 
     var FactureDetailsView = {
         template: '#facture-details-template',
-        mixins: [ErrorHandler],
-        data: function () {
-            return {
-                state: sharedState,
-                facture: {
-                    Numero: '',
-                    DateEmission: null,
-                    Client: { Identifiant: '', Nom: '', Email: '' },
-                    Details: [],
-                    TotalHT: 0
-                },
-                details: [],
-                form: defaultDetailForm(),
-                isEditing: false,
-                loading: false,
-                errors: []
-            };
-        },
-        computed: {
-            produits: function () {
-                return this.state.produits;
-            },
-            editorTitle: function () {
-                return this.isEditing ? 'Modifier le detail' : 'Ajouter un detail';
-            }
-        },
-        created: function () {
-            this.loadData();
-        },
-        watch: {
-            '$route.params.numero': function () {
-                this.loadData();
-            },
-            'form.reference': function (value) {
-                if (this.isEditing) {
-                    return;
-                }
-                var produit = this.findProduit(value);
-                if (produit) {
-                    this.form.prixUnitaire = parseFloat(produit.PrixUnitaire || 0);
-                }
-            }
-        },
-        methods: {
-            formatCurrency: formatCurrency,
-            formatDate: formatDateDisplay,
-            loadData: function () {
-                var self = this;
-                var numero = self.$route.params.numero;
+        setup: function () {
+            var route = useRoute();
+            var loading = ref(false);
+            var facture = ref({
+                Numero: '',
+                DateEmission: null,
+                Client: { Identifiant: '', Nom: '', Email: '' },
+                Details: [],
+                TotalHT: 0
+            });
+            var details = ref([]);
+            var form = reactive(defaultDetailForm());
+            var isEditing = ref(false);
+            var errorsApi = useErrors();
+
+            var produits = computed(function () {
+                return sharedState.produits;
+            });
+
+            var editorTitle = computed(function () {
+                return isEditing.value ? 'Modifier le detail' : 'Ajouter un detail';
+            });
+
+            function loadData() {
+                var numero = route.params.numero;
 
                 if (!numero) {
                     return;
                 }
 
-                self.resetErrors();
-                self.loading = true;
+                errorsApi.resetErrors();
+                loading.value = true;
 
                 apiService.getFacture(numero).then(function (response) {
                     var data = getResponseData(response);
                     if (data) {
-                        self.facture = data;
+                        facture.value = data;
                     }
                 }, function (error) {
-                    self.handleHttpError(error);
+                    errorsApi.handleHttpError(error);
                 });
 
                 apiService.listFactureDetails(numero).then(function (response) {
-                    self.details = getResponseData(response) || [];
-                    self.loading = false;
+                    details.value = getResponseData(response) || [];
+                    loading.value = false;
                 }, function (error) {
-                    self.loading = false;
-                    self.handleHttpError(error);
+                    loading.value = false;
+                    errorsApi.handleHttpError(error);
                 });
 
                 loadProduits(false).catch(function (error) {
-                    self.handleHttpError(error);
+                    errorsApi.handleHttpError(error);
                 });
 
-                self.cancel();
-            },
-            findProduit: function (reference) {
-                for (var i = 0; i < this.produits.length; i++) {
-                    if (this.produits[i].Reference === reference) {
-                        return this.produits[i];
+                cancel();
+            }
+
+            function findProduit(reference) {
+                var list = produits.value || [];
+                for (var i = 0; i < list.length; i++) {
+                    if (list[i].Reference === reference) {
+                        return list[i];
                     }
                 }
                 return null;
-            },
-            cancel: function () {
-                this.resetErrors();
-                this.form = defaultDetailForm();
-                this.isEditing = false;
-            },
-            startEdit: function (detail) {
-                this.resetErrors();
-                this.form = {
-                    reference: detail.Produit.Reference,
-                    quantite: detail.Quantite,
-                    prixUnitaire: detail.PrixUnitaire
-                };
-                this.isEditing = true;
-            },
-            save: function () {
-                var self = this;
-                var numero = self.$route.params.numero;
-                self.resetErrors();
+            }
 
-                if (!self.form.reference) {
-                    self.errors.push('Le produit est requis.');
+            function cancel() {
+                errorsApi.resetErrors();
+                fillDetailForm(form, null);
+                isEditing.value = false;
+            }
+
+            function startEdit(detail) {
+                errorsApi.resetErrors();
+                fillDetailForm(form, detail);
+                isEditing.value = true;
+            }
+
+            function save() {
+                errorsApi.resetErrors();
+
+                var numero = route.params.numero;
+                if (!numero) {
+                    errorsApi.pushError('Facture introuvable.');
+                    return;
                 }
 
-                if (!self.form.quantite || isNaN(self.form.quantite) || self.form.quantite <= 0) {
-                    self.errors.push('La quantite doit etre un nombre positif.');
+                if (!form.reference) {
+                    errorsApi.pushError('Le produit est requis.');
                 }
 
-                if (self.form.prixUnitaire === null || typeof self.form.prixUnitaire === 'undefined' || isNaN(self.form.prixUnitaire)) {
-                    self.errors.push('Le prix unitaire doit etre un nombre.');
+                if (!form.quantite || isNaN(form.quantite) || form.quantite <= 0) {
+                    errorsApi.pushError('La quantite doit etre un nombre positif.');
                 }
 
-                var produit = self.findProduit(self.form.reference);
+                if (form.prixUnitaire === null || typeof form.prixUnitaire === 'undefined' || isNaN(form.prixUnitaire)) {
+                    errorsApi.pushError('Le prix unitaire doit etre un nombre.');
+                }
+
+                var produit = findProduit(form.reference);
                 if (!produit) {
-                    self.errors.push('Produit introuvable.');
+                    errorsApi.pushError('Produit introuvable.');
                 }
 
-                if (self.errors.length) {
+                if (errorsApi.errors.value.length) {
                     return;
                 }
 
                 var payload = {
                     Produit: produit,
-                    Quantite: parseInt(self.form.quantite, 10),
-                    PrixUnitaire: parseFloat(self.form.prixUnitaire),
-                    TotalLigne: parseFloat(self.form.quantite * self.form.prixUnitaire)
+                    Quantite: parseInt(form.quantite, 10),
+                    PrixUnitaire: parseFloat(form.prixUnitaire),
+                    TotalLigne: parseFloat(form.quantite * form.prixUnitaire)
                 };
 
-                var action = self.isEditing ?
-                    apiService.updateFactureDetail(numero, self.form.reference, payload) :
+                var action = isEditing.value ?
+                    apiService.updateFactureDetail(numero, form.reference, payload) :
                     apiService.createFactureDetail(numero, payload);
 
                 action.then(function () {
-                    self.loadData();
+                    loadData();
                 }, function (error) {
-                    self.handleHttpError(error);
+                    errorsApi.handleHttpError(error);
                 });
-            },
-            remove: function (detail) {
-                var self = this;
-                self.resetErrors();
+            }
+
+            function remove(detail) {
+                errorsApi.resetErrors();
 
                 if (!window.confirm('Supprimer le detail pour le produit "' + detail.Produit.Reference + '" ?')) {
                     return;
                 }
 
-                apiService.deleteFactureDetail(self.$route.params.numero, detail.Produit.Reference).then(function () {
-                    self.loadData();
+                apiService.deleteFactureDetail(route.params.numero, detail.Produit.Reference).then(function () {
+                    loadData();
                 }, function (error) {
-                    self.handleHttpError(error);
+                    errorsApi.handleHttpError(error);
                 });
             }
+
+            watch(function () {
+                return form.reference;
+            }, function (value) {
+                if (isEditing.value) {
+                    return;
+                }
+
+                var produit = findProduit(value);
+                if (produit) {
+                    form.prixUnitaire = parseFloat(produit.PrixUnitaire || 0);
+                }
+            });
+
+            watch(function () {
+                return route.params.numero;
+            }, function () {
+                loadData();
+            });
+
+            onMounted(function () {
+                loadData();
+            });
+
+            return {
+                errors: errorsApi.errors,
+                loading: loading,
+                facture: facture,
+                details: details,
+                produits: produits,
+                form: form,
+                isEditing: isEditing,
+                editorTitle: editorTitle,
+                formatCurrency: formatCurrency,
+                formatDate: formatDateDisplay,
+                cancel: cancel,
+                startEdit: startEdit,
+                save: save,
+                remove: remove
+            };
         }
     };
 
-    var router = new VueRouter({
-        mode: 'hash',
+    var router = createRouter({
+        history: createWebHashHistory(),
         linkActiveClass: 'active',
         linkExactActiveClass: 'active',
         scrollBehavior: function () {
-            return { x: 0, y: 0 };
+            return { left: 0, top: 0 };
         },
         routes: [
             { path: '/clients', component: ClientsView },
             { path: '/produits', component: ProduitsView },
             { path: '/factures', component: FacturesView },
             { path: '/factures/:numero', name: 'facture-details', component: FactureDetailsView },
-            { path: '*', redirect: '/clients' }
+            { path: '/:pathMatch(.*)*', redirect: '/clients' }
         ]
     });
 
-    new Vue({
-        router: router
-    }).$mount('#app');
+    var app = createApp({});
+
+    if (typeof app.config.errorHandler === 'undefined' || app.config.errorHandler === null) {
+        app.config.errorHandler = function (err, instance, info) {
+            if (window.console && typeof window.console.error === 'function') {
+                window.console.error('[Vue error] ' + info, err);
+            }
+        };
+    }
+
+    if (typeof app.config.devtools !== 'undefined') {
+        app.config.devtools = true;
+    }
+
+    app.use(router);
+    app.mount('#app');
 })(window);

@@ -2,7 +2,15 @@
 
 This document preserves the README content that accompanied each commit in the `vue` repository.
 
-## 2019-02-07 | HEAD
+## 2020-10-15 | vue-3.0
+
+### Vue 3.0 "One Piece" Upgrade
+- Migrated to Vue 3.0.0 with the Composition API and Vue Router 4.0.0-rc.3 (using `createApp`, `createRouter`, and a custom navigation slot for Bootstrap).
+- Replaced option-based components with Composition API patterns (`useErrors`, `reactive`, `ref`, `watch`) while keeping the shared request caching via `pendingLoads`.
+- Hardened the bootstrap (`app.config.errorHandler`, conditional devtools) without altering the Axios 0.18 client or REST contracts.
+- Updated README and portfolio references to document the 2020 stack and integration guidance.
+
+## 2019-02-07 | vue-2.6
 
 ### Vue.js 2.6 Refresh
 - Upgraded to Vue 2.6.1 and Vue Router 3.0.2 (new slot system, consistent active classes, default `scrollBehavior`).
@@ -10,7 +18,7 @@ This document preserves the README content that accompanied each commit in the `
 - Introduced a shared reactive store via `Vue.observable` so client/product lists are reused across CRUD screens.
 - Updated README and portfolio entries to document the 2019 stack and recommended practices.
 
-## 2017-10-17 | TBD
+## 2017-10-17 | vue-2.5
 
 ### Vue.js 2.5 Upgrade
 - Upgraded to Vue 2.5.3 and Vue Router 3.0.1 (official Vue 2.5 support, uniform active classes, scrollBehavior).
@@ -19,7 +27,7 @@ This document preserves the README content that accompanied each commit in the `
 - Router now resets scroll position after navigation while keeping existing CRUD flows intact.
 - README and portfolio entries updated to reflect the new stack.
 
-## 2016-11-15 | 250128c
+## 2016-11-15 | vue-2.0
 
 ### Vue.js 2.0 Application for WebApiApp
 This interface targets the **WebApiApp** (.NET Framework) project while adopting the ecosystem built around Vue 2.0.3, Vue Router 2.0.1, and vue-resource 1.0.3.
@@ -59,7 +67,7 @@ This interface targets the **WebApiApp** (.NET Framework) project while adopting
 
 Error messages surface the responses returned by WebApiApp (validation issues, HTTP status codes, authentication problems). Adjust `js/app.js` (the `ErrorHandler` mixin) if your API exposes a different payload.
 
-## 2015-12-03 | 7bc37c3
+## 2015-12-03 | vue-1.0
 
 ### Vue.js Application for WebApiApp
 This interface was built to consume the **WebApiApp** (.NET Framework) project using the Vue ecosystem: Vue 1.0, vue-router 0.7, and vue-resource 0.7.
@@ -92,4 +100,3 @@ This interface was built to consume the **WebApiApp** (.NET Framework) project u
    - **Invoice details**: manage line items with the dedicated view.
 
 Error notifications relay the messages coming back from WebApiApp (validation failures, HTTP status codes, authentication problems).
-
