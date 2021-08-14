@@ -2,6 +2,14 @@
 
 Ce document reprend, pour chaque commit du depot Vue, le contenu du README tel qu'il etait au moment de la revision.
 
+## 2021-08-14 | vue-3.2
+
+### Suite Vue 3.2 "Quintessential Quintuplets"
+- Migration vers Vue 3.2.0 et Vue Router 4.0.11 (effectScope pour l'etat partage, `shallowReactive` pour les chargements, `<Suspense>` sur le router-view, `app.config.unwrapInjectedRef`).
+- Ajout d'une API REST Express 4.17 (`api/server.js`) couvrant Clients/Produits/Factures/Details avec recalcul automatique des totaux et jeu de donnees seed.
+- Nouveaux clients : application Electron 13.2 reutilisant la SPA et CLI Node (`yargs`, `node-fetch`, `chalk`, `ora`) pour piloter le CRUD complet.
+- `js/services.js` detecte l'API injectee (desktop/CLI) tout en conservant Axios 0.18 pour la compatibilite existante.
+
 ## 2020-10-15 | vue-3.0
 
 ### Application Vue.js 3.0 pour WebApiApp

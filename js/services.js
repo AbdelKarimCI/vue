@@ -9,7 +9,8 @@
         throw new Error('Axios doit etre charge avant services.js');
     }
 
-    var API_ROOT = window.__API_ROOT__ || '/api';
+    var DESKTOP_API_ROOT = window.desktopConfig && window.desktopConfig.apiRoot;
+    var API_ROOT = DESKTOP_API_ROOT || window.__API_ROOT__ || '/api';
 
     var http = window.axios.create({
         baseURL: API_ROOT,

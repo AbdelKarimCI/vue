@@ -2,6 +2,14 @@
 
 This document preserves the README content that accompanied each commit in the `vue` repository.
 
+## 2021-08-14 | vue-3.2
+
+### Vue 3.2 "Quintessential Quintuplets" Suite
+- Upgraded to Vue 3.2.0 and Vue Router 4.0.11 (shared state enclosed in `effectScope`, `shallowReactive` for in-flight requests, `<Suspense>` around `router-view`, `app.config.unwrapInjectedRef` enabled).
+- Added a dedicated Express 4.17 REST API (`api/server.js`) covering Clients/Products/Invoices/Details with automatic total recomputation and seeded demo data.
+- Introduced cross-platform clients: Electron 13.2 app reusing the SPA and a Node CLI (`yargs`, `node-fetch`, `chalk`, `ora`) offering full CRUD coverage.
+- `js/services.js` now recognises injected API roots (desktop/CLI) while keeping Axios 0.18 compatibility for existing deployments.
+
 ## 2020-10-15 | vue-3.0
 
 ### Vue 3.0 "One Piece" Upgrade

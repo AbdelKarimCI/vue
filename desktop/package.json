@@ -1,0 +1,17 @@
+{
+  "name": "vue-facturation-desktop",
+  "version": "1.0.0",
+  "description": "Application desktop Electron alimentee par le front Vue 3.2.",
+  "main": "main.js",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "dev": "electronmon ."
+  },
+  "dependencies": {
+    "electron": "^13.2.0"
+  },
+  "devDependencies": {
+    "electronmon": "^1.1.0"
+  }
+}

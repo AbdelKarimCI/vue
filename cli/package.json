@@ -1,0 +1,19 @@
+{
+  "name": "vue-facturation-cli",
+  "version": "1.0.0",
+  "description": "Interface en ligne de commande pour piloter l'API de facturation Vue.",
+  "bin": {
+    "facturation-cli": "cli.js"
+  },
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "start": "node cli.js --help"
+  },
+  "dependencies": {
+    "chalk": "^4.1.1",
+    "node-fetch": "^2.6.1",
+    "ora": "^5.4.1",
+    "yargs": "^17.1.0"
+  }
+}

@@ -10,7 +10,9 @@
     var apiService = window.apiService;
 
     var createApp = VueExports.createApp;
+    var effectScope = VueExports.effectScope;
     var reactive = VueExports.reactive;
+    var shallowReactive = VueExports.shallowReactive;
     var ref = VueExports.ref;
     var computed = VueExports.computed;
     var watch = VueExports.watch;
@@ -21,15 +23,18 @@
     var useRoute = RouterExports.useRoute;
     var useRouter = RouterExports.useRouter;
 
-    var sharedState = reactive({
-        clients: [],
-        produits: []
+    var sharedScope = effectScope();
+    var sharedState = sharedScope.run(function () {
+        return reactive({
+            clients: [],
+            produits: []
+        });
     });
 
-    var pendingLoads = {
+    var pendingLoads = shallowReactive({
         clients: null,
         produits: null
-    };
+    });
 
     function useErrors() {
         var errors = ref([]);
@@ -962,6 +967,10 @@
 
     if (typeof app.config.devtools !== 'undefined') {
         app.config.devtools = true;
+    }
+
+    if (typeof app.config.unwrapInjectedRef !== 'undefined') {
+        app.config.unwrapInjectedRef = true;
     }
 
     app.use(router);
