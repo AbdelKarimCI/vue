@@ -2,6 +2,15 @@
 
 This document preserves the README content that accompanied each commit in the `vue` repository.
 
+## 2022-08-12 | vue-2.7
+
+### Vue 2.7 "Naruto" Suite
+- Downgraded to Vue 2.7.14 with Vue Router 3.5.4 while keeping the Composition API (`createApp`/`new Vue` shims, `useRoute`/`useRouter` fallbacks) and introducing the `/dashboard` hash route.
+- Added a SPA dashboard backed by `/api/health` and `/api/meta` to surface uptime, CRUD totals, and desktop runtime info.
+- Express API upgraded to 4.18.1 with refreshed dependencies (`nodemon` 2.0.19) and richer health/meta endpoints fed from the in-memory store.
+- CLI modernised (chalk 5, node-fetch 3, ora 6, yargs 17.5) with a global `--json` flag and a `status` command to probe the API.
+- Electron client moved to v19 (contextIsolation enabled, menu hidden, window openings denied) and CDN stack updated to Axios 0.27.2.
+
 ## 2021-08-14 | vue-3.2
 
 ### Vue 3.2 "Quintessential Quintuplets" Suite

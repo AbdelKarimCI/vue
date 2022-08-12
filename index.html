@@ -16,42 +16,95 @@
                     <span class="navbar-brand">Facturation</span>
                 </div>
                 <ul class="nav navbar-nav">
-                    <router-link to="/clients" custom v-slot="{ navigate, href, isExactActive }">
-                        <li :class="{ active: isExactActive }">
-                            <a :href="href" @click.prevent="navigate">Clients</a>
-                        </li>
-                    </router-link>
-                    <router-link to="/produits" custom v-slot="{ navigate, href, isExactActive }">
-                        <li :class="{ active: isExactActive }">
-                            <a :href="href" @click.prevent="navigate">Produits</a>
-                        </li>
-                    </router-link>
-                    <router-link to="/factures" custom v-slot="{ navigate, href, isExactActive, isActive }">
-                        <li :class="{ active: isActive }">
-                            <a :href="href" @click.prevent="navigate">Factures</a>
-                        </li>
-                    </router-link>
+                    <li :class="{ active: $route.path.indexOf('/dashboard') === 0 }">
+                        <router-link to="/dashboard">Tableau de bord</router-link>
+                    </li>
+                    <li :class="{ active: $route.path === '/clients' }">
+                        <router-link to="/clients" exact>Clients</router-link>
+                    </li>
+                    <li :class="{ active: $route.path.indexOf('/produits') === 0 }">
+                        <router-link to="/produits">Produits</router-link>
+                    </li>
+                    <li :class="{ active: $route.path.indexOf('/factures') === 0 }">
+                        <router-link to="/factures">Factures</router-link>
+                    </li>
                 </ul>
             </div>
         </nav>
 
         <div class="container main-container">
-            <Suspense>
-                <template #default>
-                    <router-view></router-view>
-                </template>
-                <template #fallback>
-                    <div class="text-center text-muted">
-                        Chargement de l'application...
-                    </div>
-                </template>
-            </Suspense>
+            <router-view></router-view>
         </div>
     </div>
 
-    <script src="https://unpkg.com/vue@3.2.0/dist/vue.global.prod.js"></script>
-    <script src="https://unpkg.com/vue-router@4.0.11/dist/vue-router.global.prod.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/axios/0.18.0/axios.min.js"></script>
+    <script src="https://unpkg.com/vue@2.7.14/dist/vue.min.js"></script>
+    <script src="https://unpkg.com/vue-router@3.5.4/dist/vue-router.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/axios/0.27.2/axios.min.js"></script>
+
+    <script type="text/x-template" id="dashboard-template">
+        <div>
+            <div class="page-header">
+                <h1>
+                    Tableau de bord
+                    <button class="btn btn-default btn-sm pull-right" @click="refresh" :disabled="loading">
+                        <span v-if="loading">Actualisation...</span>
+                        <span v-else>Actualiser</span>
+                    </button>
+                </h1>
+            </div>
+
+            <div class="alert alert-danger" v-if="errors.length">
+                <strong>Erreur :</strong>
+                <ul>
+                    <li v-for="error in errors">{{ error }}</li>
+                </ul>
+            </div>
+
+            <div class="panel panel-default">
+                <div class="panel-heading">
+                    <strong>Etat de l'API</strong>
+                </div>
+                <div class="panel-body" v-if="loading">
+                    <span class="text-muted">Chargement...</span>
+                </div>
+                <div class="panel-body" v-else>
+                    <p><strong>Statut :</strong> <span :class="statusClass">{{ statusLabel }}</span></p>
+                    <p><strong>Uptime :</strong> {{ uptimeLabel }}</p>
+                    <p><strong>Version :</strong> {{ metaVersion }}</p>
+                    <p><strong>Vue cible :</strong> {{ metaVueTarget }}</p>
+                    <p><strong>Derniere actualisation :</strong> {{ lastUpdatedLabel }}</p>
+                </div>
+                <div class="table-responsive" v-if="totals">
+                    <table class="table table-striped table-condensed">
+                        <thead>
+                            <tr>
+                                <th>Clients</th>
+                                <th>Produits</th>
+                                <th>Factures</th>
+                                <th>Details</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>{{ totals.clients }}</td>
+                                <td>{{ totals.produits }}</td>
+                                <td>{{ totals.factures }}</td>
+                                <td>{{ totals.details }}</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="panel-footer">
+                    <small v-if="runtime">
+                        Electron {{ runtime.electron }} — Chromium {{ runtime.chrome }} — Node {{ runtime.node }}
+                    </small>
+                    <small v-else>
+                        Interface web Vue 2.7
+                    </small>
+                </div>
+            </div>
+        </div>
+    </script>
 
     <script type="text/x-template" id="clients-template">
         <div>

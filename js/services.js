@@ -50,6 +50,12 @@
     }
 
     window.apiService = {
+        getHealth: function () {
+            return normalizePromise(http.get('health'));
+        },
+        getMeta: function () {
+            return normalizePromise(http.get('meta'));
+        },
         listClients: function () {
             return normalizePromise(http.get('clients'));
         },

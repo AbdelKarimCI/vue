@@ -2,6 +2,15 @@
 
 Ce document reprend, pour chaque commit du depot Vue, le contenu du README tel qu'il etait au moment de la revision.
 
+## 2022-08-12 | vue-2.7
+
+### Suite Vue 2.7 "Naruto"
+- Migration vers Vue 2.7.14 et Vue Router 3.5.4 : compatibilite Composition API, navigation Bootstrap simplifiee, fallback `effectScope` et redirections `/dashboard`.
+- Ajout d'un tableau de bord SPA (route `/dashboard`) adosse aux endpoints `/api/health` et `/api/meta` pour suivre uptime, versions et totaux CRUD.
+- API Express 4.18.1 avec nouveaux endpoints meta, dependances mises a jour (`nodemon` 2.0.19) et calcul des statistiques a partir du store en memoire.
+- CLI Node modernisee (`chalk` 5, `node-fetch` 3, `ora` 6, `yargs` 17.5) proposant `--json` et la commande `status` pour sonder l'API.
+- Application Electron basculee sur Electron 19 (contextIsolation active, menu masque) et scripts CDN passes a Axios 0.27.2.
+
 ## 2021-08-14 | vue-3.2
 
 ### Suite Vue 3.2 "Quintessential Quintuplets"

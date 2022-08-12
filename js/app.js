@@ -9,10 +9,13 @@
     var RouterExports = window.VueRouter;
     var apiService = window.apiService;
 
-    var createApp = VueExports.createApp;
-    var effectScope = VueExports.effectScope;
-    var reactive = VueExports.reactive;
-    var shallowReactive = VueExports.shallowReactive;
+    var createApp = typeof VueExports.createApp === 'function' ? VueExports.createApp : null;
+    var getCurrentInstance = typeof VueExports.getCurrentInstance === 'function' ? VueExports.getCurrentInstance : null;
+    var effectScope = typeof VueExports.effectScope === 'function' ? VueExports.effectScope : null;
+    var reactive = VueExports.reactive || VueExports.observable;
+    var shallowReactive = VueExports.shallowReactive || function (value) {
+        return reactive ? reactive(value) : value;
+    };
     var ref = VueExports.ref;
     var computed = VueExports.computed;
     var watch = VueExports.watch;
@@ -22,6 +25,51 @@
     var createWebHashHistory = RouterExports.createWebHashHistory;
     var useRoute = RouterExports.useRoute;
     var useRouter = RouterExports.useRouter;
+
+    if (!effectScope) {
+        effectScope = function () {
+            return {
+                run: function (fn) {
+                    return typeof fn === 'function' ? fn() : undefined;
+                },
+                stop: function () {
+                    /* noop */
+                }
+            };
+        };
+    }
+
+    if (!reactive) {
+        reactive = function (value) {
+            return value;
+        };
+    }
+
+    if (!useRouter) {
+        useRouter = function () {
+            if (!getCurrentInstance) {
+                throw new Error('Impossible d\'utiliser useRouter sans getCurrentInstance.');
+            }
+            var instance = getCurrentInstance();
+            if (!instance || !instance.proxy || !instance.proxy.$router) {
+                throw new Error('Instance router indisponible.');
+            }
+            return instance.proxy.$router;
+        };
+    }
+
+    if (!useRoute) {
+        useRoute = function () {
+            if (!getCurrentInstance) {
+                throw new Error('Impossible d\'utiliser useRoute sans getCurrentInstance.');
+            }
+            var instance = getCurrentInstance();
+            if (!instance || !instance.proxy || !instance.proxy.$route) {
+                throw new Error('Instance route indisponible.');
+            }
+            return instance.proxy.$route;
+        };
+    }
 
     var sharedScope = effectScope();
     var sharedState = sharedScope.run(function () {
@@ -179,7 +227,41 @@
             return value;
         }
 
-        return number.toFixed(2) + ' €';
+        return number.toFixed(2) + ' EUR';
+    }
+
+    function formatDuration(seconds) {
+        if (seconds === null || typeof seconds === 'undefined') {
+            return '-';
+        }
+
+        var totalSeconds = Math.max(0, Math.floor(seconds));
+        if (totalSeconds < 60) {
+            return totalSeconds + ' s';
+        }
+
+        var minutes = Math.floor(totalSeconds / 60);
+        var remainingSeconds = totalSeconds % 60;
+        if (minutes < 60) {
+            return minutes + ' min ' + remainingSeconds + ' s';
+        }
+
+        var hours = Math.floor(minutes / 60);
+        var remainingMinutes = minutes % 60;
+        if (hours < 24) {
+            return hours + ' h ' + remainingMinutes + ' min';
+        }
+
+        var days = Math.floor(hours / 24);
+        var remainingHours = hours % 24;
+        return days + ' j ' + remainingHours + ' h';
+    }
+
+    function getDesktopRuntime() {
+        if (window.desktopConfig && window.desktopConfig.versions) {
+            return window.desktopConfig.versions;
+        }
+        return null;
     }
 
     function copyClient(source) {
@@ -301,6 +383,107 @@
         pendingLoads.produits = request;
         return request;
     }
+
+    var DashboardView = {
+        template: '#dashboard-template',
+        setup: function () {
+            var loading = ref(false);
+            var health = ref(null);
+            var lastUpdated = ref(null);
+            var runtime = ref(getDesktopRuntime());
+            var errorsApi = useErrors();
+
+            function fetchHealth() {
+                errorsApi.resetErrors();
+                loading.value = true;
+
+                return apiService.getHealth().then(function (response) {
+                    loading.value = false;
+                    health.value = getResponseData(response) || {};
+                    lastUpdated.value = new Date();
+                    return health.value;
+                }, function (error) {
+                    loading.value = false;
+                    errorsApi.handleHttpError(error);
+                    return Promise.reject(error);
+                });
+            }
+
+            function refresh() {
+                fetchHealth();
+            }
+
+            function syncRuntime() {
+                if (!runtime.value) {
+                    runtime.value = getDesktopRuntime();
+                }
+            }
+
+            var statusLabel = computed(function () {
+                var data = health.value || {};
+                var status = data.status || 'inconnu';
+                return String(status).toUpperCase();
+            });
+
+            var statusClass = computed(function () {
+                return statusLabel.value === 'OK' ? 'text-success' : 'text-warning';
+            });
+
+            var meta = computed(function () {
+                var data = health.value || {};
+                return data.meta || {};
+            });
+
+            var totals = computed(function () {
+                var metaValue = meta.value || {};
+                return metaValue.totals || null;
+            });
+
+            var metaVersion = computed(function () {
+                var metaValue = meta.value || {};
+                return metaValue.version || '-';
+            });
+
+            var metaVueTarget = computed(function () {
+                var metaValue = meta.value || {};
+                return metaValue.vueTarget || '-';
+            });
+
+            var uptimeLabel = computed(function () {
+                var data = health.value || {};
+                if (typeof data.uptime !== 'number') {
+                    return '-';
+                }
+                return formatDuration(data.uptime);
+            });
+
+            var lastUpdatedLabel = computed(function () {
+                if (!lastUpdated.value) {
+                    return '-';
+                }
+                return formatDateDisplay(lastUpdated.value);
+            });
+
+            onMounted(function () {
+                syncRuntime();
+                fetchHealth();
+            });
+
+            return {
+                errors: errorsApi.errors,
+                loading: loading,
+                statusLabel: statusLabel,
+                statusClass: statusClass,
+                uptimeLabel: uptimeLabel,
+                metaVersion: metaVersion,
+                metaVueTarget: metaVueTarget,
+                totals: totals,
+                refresh: refresh,
+                runtime: runtime,
+                lastUpdatedLabel: lastUpdatedLabel
+            };
+        }
+    };
 
     var ClientsView = {
         template: '#clients-template',
@@ -758,6 +941,7 @@
         template: '#facture-details-template',
         setup: function () {
             var route = useRoute();
+            var currentNumero = ref(route && route.params ? route.params.numero : null);
             var loading = ref(false);
             var facture = ref({
                 Numero: '',
@@ -779,8 +963,36 @@
                 return isEditing.value ? 'Modifier le detail' : 'Ajouter un detail';
             });
 
+            function updateRouteState(newRoute) {
+                if (newRoute) {
+                    route = newRoute;
+                }
+                var params = (route && route.params) || {};
+                currentNumero.value = params.numero || null;
+            }
+
+            if (!RouterExports.useRoute && getCurrentInstance) {
+                var instance = getCurrentInstance();
+                if (instance && instance.proxy && typeof instance.proxy.$watch === 'function') {
+                    instance.proxy.$watch('$route', function (value) {
+                        updateRouteState(value);
+                    });
+                }
+            }
+
+            updateRouteState(route);
+
+            watch(function () {
+                var params = (route && route.params) || {};
+                return params.numero || null;
+            }, function (numero) {
+                if (numero !== currentNumero.value) {
+                    currentNumero.value = numero || null;
+                }
+            }, { immediate: true });
+
             function loadData() {
-                var numero = route.params.numero;
+                var numero = currentNumero.value;
 
                 if (!numero) {
                     return;
@@ -838,7 +1050,7 @@
             function save() {
                 errorsApi.resetErrors();
 
-                var numero = route.params.numero;
+                var numero = currentNumero.value;
                 if (!numero) {
                     errorsApi.pushError('Facture introuvable.');
                     return;
@@ -890,7 +1102,13 @@
                     return;
                 }
 
-                apiService.deleteFactureDetail(route.params.numero, detail.Produit.Reference).then(function () {
+                var numero = currentNumero.value;
+                if (!numero) {
+                    errorsApi.pushError('Facture introuvable.');
+                    return;
+                }
+
+                apiService.deleteFactureDetail(numero, detail.Produit.Reference).then(function () {
                     loadData();
                 }, function (error) {
                     errorsApi.handleHttpError(error);
@@ -910,10 +1128,10 @@
                 }
             });
 
-            watch(function () {
-                return route.params.numero;
-            }, function () {
-                loadData();
+            watch(currentNumero, function (numero) {
+                if (numero) {
+                    loadData();
+                }
             });
 
             onMounted(function () {
@@ -939,40 +1157,83 @@
         }
     };
 
-    var router = createRouter({
-        history: createWebHashHistory(),
-        linkActiveClass: 'active',
-        linkExactActiveClass: 'active',
-        scrollBehavior: function () {
-            return { left: 0, top: 0 };
-        },
-        routes: [
-            { path: '/clients', component: ClientsView },
-            { path: '/produits', component: ProduitsView },
-            { path: '/factures', component: FacturesView },
-            { path: '/factures/:numero', name: 'facture-details', component: FactureDetailsView },
-            { path: '/:pathMatch(.*)*', redirect: '/clients' }
-        ]
-    });
+    var routes = [
+        { path: '/dashboard', component: DashboardView },
+        { path: '/clients', component: ClientsView },
+        { path: '/produits', component: ProduitsView },
+        { path: '/factures', component: FacturesView },
+        { path: '/factures/:numero', name: 'facture-details', component: FactureDetailsView }
+    ];
 
-    var app = createApp({});
-
-    if (typeof app.config.errorHandler === 'undefined' || app.config.errorHandler === null) {
-        app.config.errorHandler = function (err, instance, info) {
-            if (window.console && typeof window.console.error === 'function') {
-                window.console.error('[Vue error] ' + info, err);
-            }
-        };
+    var usingRouter4 = typeof createRouter === 'function';
+    if (usingRouter4) {
+        routes.push({ path: '/', redirect: '/dashboard' });
+        routes.push({ path: '/:pathMatch(.*)*', redirect: '/dashboard' });
+    } else {
+        routes.push({ path: '/', redirect: '/dashboard' });
+        routes.push({ path: '*', redirect: '/dashboard' });
     }
 
-    if (typeof app.config.devtools !== 'undefined') {
-        app.config.devtools = true;
+    function configureAppConfig(config) {
+        if (!config) {
+            return;
+        }
+        if (typeof config.errorHandler === 'undefined' || config.errorHandler === null) {
+            config.errorHandler = function (err, instance, info) {
+                if (window.console && typeof window.console.error === 'function') {
+                    window.console.error('[Vue error] ' + info, err);
+                }
+            };
+        }
+        if (typeof config.devtools !== 'undefined') {
+            config.devtools = true;
+        }
+        if (typeof config.unwrapInjectedRef !== 'undefined') {
+            config.unwrapInjectedRef = true;
+        }
     }
 
-    if (typeof app.config.unwrapInjectedRef !== 'undefined') {
-        app.config.unwrapInjectedRef = true;
+    var router;
+    if (usingRouter4) {
+        var historyFactory = createWebHashHistory || RouterExports.createWebHashHistory || RouterExports.createWebHistory;
+        router = createRouter({
+            history: historyFactory ? historyFactory() : undefined,
+            linkActiveClass: 'active',
+            linkExactActiveClass: 'active',
+            scrollBehavior: function () {
+                return { left: 0, top: 0 };
+            },
+            routes: routes
+        });
+    } else {
+        if (typeof VueExports.use === 'function' && RouterExports && RouterExports.install) {
+            VueExports.use(RouterExports);
+        }
+        router = new RouterExports({
+            mode: 'hash',
+            linkActiveClass: 'active',
+            linkExactActiveClass: 'active',
+            scrollBehavior: function () {
+                return { x: 0, y: 0 };
+            },
+            routes: routes
+        });
     }
 
-    app.use(router);
-    app.mount('#app');
+    if (createApp) {
+        var app = createApp({});
+        configureAppConfig(app.config);
+        if (typeof app.use === 'function') {
+            app.use(router);
+        }
+        app.mount('#app');
+    } else {
+        configureAppConfig(VueExports.config);
+        /* eslint-disable no-new */
+        new VueExports({
+            el: '#app',
+            router: router
+        });
+        /* eslint-enable no-new */
+    }
 })(window);

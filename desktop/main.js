@@ -11,15 +11,25 @@ function createWindow() {
     mainWindow = new BrowserWindow({
         width: 1280,
         height: 800,
+        show: false,
+        autoHideMenuBar: true,
         webPreferences: {
             preload: path.join(__dirname, 'preload.js'),
-            contextIsolation: false,
+            contextIsolation: true,
             nodeIntegration: false,
             enableRemoteModule: false
         }
     });
 
     mainWindow.loadFile(path.join(__dirname, '..', 'index.html'));
+
+    mainWindow.once('ready-to-show', () => {
+        if (mainWindow) {
+            mainWindow.show();
+        }
+    });
+
+    mainWindow.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
 
     mainWindow.on('closed', () => {
         mainWindow = null;

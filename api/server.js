@@ -4,6 +4,7 @@ const express = require('express');
 const cors = require('cors');
 const morgan = require('morgan');
 const { v4: uuid } = require('uuid');
+const pkg = require('./package.json');
 
 const API_PREFIX = '/api';
 const PORT = process.env.PORT || 3000;
@@ -22,6 +23,27 @@ const store = {
     produits: new Map(),
     factures: new Map()
 };
+
+function buildMeta() {
+    let totalDetails = 0;
+    store.factures.forEach((facture) => {
+        if (Array.isArray(facture.details)) {
+            totalDetails += facture.details.length;
+        }
+    });
+
+    return {
+        name: pkg.name,
+        version: pkg.version,
+        vueTarget: '2.7.14',
+        totals: {
+            clients: store.clients.size,
+            produits: store.produits.size,
+            factures: store.factures.size,
+            details: totalDetails
+        }
+    };
+}
 
 function clone(value) {
     return JSON.parse(JSON.stringify(value));
@@ -202,7 +224,15 @@ function loadDetail(numero, reference) {
 const router = express.Router();
 
 router.get('/health', (_req, res) => {
-    res.json({ status: 'ok', uptime: process.uptime(), version: '2021.08-demo' });
+    res.json({
+        status: 'ok',
+        uptime: process.uptime(),
+        meta: buildMeta()
+    });
+});
+
+router.get('/meta', (_req, res) => {
+    res.json(buildMeta());
 });
 
 router.get('/clients', (_req, res) => {

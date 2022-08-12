@@ -6,6 +6,9 @@ import yargs from 'yargs';
 import { hideBin } from 'yargs/helpers';
 
 const API_ROOT = process.env.VUE_FACTURATION_API || 'http://localhost:3000/api';
+const globalOptions = {
+    preferJson: false
+};
 
 function formatError(error) {
     if (error && error.error) {
@@ -46,12 +49,21 @@ async function request(method, endpoint, payload) {
 }
 
 function printResult(data) {
+    if (globalOptions.preferJson) {
+        console.log(JSON.stringify(data, null, 2));
+        return;
+    }
+
     if (Array.isArray(data)) {
         if (data.length === 0) {
             console.log(chalk.yellow('Aucune entree.'));
             return;
         }
         console.table(data);
+        return;
+    }
+    if (data && typeof data === 'object') {
+        console.dir(data, { depth: null, colors: true });
         return;
     }
     console.log(data);
@@ -266,6 +278,42 @@ async function handleDetails(argv) {
     }
 }
 
+async function handleStatus() {
+    const spinner = ora('Verification du service...').start();
+    try {
+        const payload = await request('GET', '/health');
+        spinner.stop();
+
+        if (globalOptions.preferJson) {
+            printResult(payload);
+            return;
+        }
+
+        const status = payload.status || 'unknown';
+        const statusColor = status === 'ok' ? chalk.green : chalk.yellow;
+        console.log(statusColor(`Etat API: ${status.toUpperCase()}`));
+
+        if (typeof payload.uptime === 'number' && !Number.isNaN(payload.uptime)) {
+            console.log(chalk.cyan('Uptime (s):'), payload.uptime.toFixed(0));
+        }
+
+        if (payload.meta) {
+            const meta = payload.meta;
+            console.log(chalk.cyan('Application:'), `${meta.name} v${meta.version}`);
+            if (meta.vueTarget) {
+                console.log(chalk.cyan('Cible Vue:'), meta.vueTarget);
+            }
+            if (meta.totals) {
+                console.log(chalk.cyan('Totaux:'));
+                console.table([meta.totals]);
+            }
+        }
+    } catch (error) {
+        spinner.fail(formatError(error));
+        process.exitCode = 1;
+    }
+}
+
 yargs(hideBin(process.argv))
     .scriptName('facturation-cli')
     .usage('$0 <command> [options]')
@@ -406,16 +454,28 @@ yargs(hideBin(process.argv))
                 }),
         handler: handleDetails
     })
+    .command({
+        command: 'status',
+        describe: 'Verifier l\'etat de l\'API',
+        handler: handleStatus
+    })
     .option('api', {
         type: 'string',
         describe: 'URL racine de l\'API',
         default: API_ROOT,
         global: true
     })
+    .option('json', {
+        type: 'boolean',
+        describe: 'Affiche les reponses JSON brutes',
+        default: false,
+        global: true
+    })
     .middleware((argv) => {
         if (argv.api) {
             process.env.VUE_FACTURATION_API = argv.api;
         }
+        globalOptions.preferJson = Boolean(argv.json);
     }, true)
     .demandCommand(1, 'Veuillez specifier une commande.')
     .help()

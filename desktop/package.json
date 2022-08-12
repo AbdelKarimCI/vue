@@ -9,9 +9,9 @@
     "dev": "electronmon ."
   },
   "dependencies": {
-    "electron": "^13.2.0"
+    "electron": "^19.0.10"
   },
   "devDependencies": {
-    "electronmon": "^1.1.0"
+    "electronmon": "^1.2.0"
   }
 }
