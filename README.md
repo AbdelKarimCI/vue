@@ -1,87 +1,102 @@
-# Suite Facturation Vue 2.7
+# Suite Facturation Vue 3.3 "Rurouni Kenshin"
 
-Cette suite demonstre l'ecosysteme Vue (Vue 2.7.14 "Naruto", Vue Router 3.5.4, Axios 0.27.2) sur un scenario de facturation CRUD (Client, Produit, Facture, DetailFacture) expose via une API Node/Express, une CLI Node, une application Electron et la SPA web. Tous les modules restent dans la sphere JavaScript/Vue du depot.
+Cette edition met a jour la suite complete (web, API, CLI, desktop) autour de Vue 3.3.4 "Rurouni Kenshin", de Vite 4 et de Pinia 2 pour demontrer un parcours de facturation CRUD (Clients, Produits, Factures, Details).
 
 ## Nouveautes
 
-- Migration vers Vue 2.7.14 "Naruto" et Vue Router 3.5.4 tout en conservant la Composition API : compatibilite automatique avec `useRoute`/`useRouter`, fallback `effectScope`, detection du runtime desktop et redirection `/dashboard`.
-- Nouveau tableau de bord (route `/dashboard`) exploitant les endpoints `/api/health` et `/api/meta` pour afficher l'etat de l'API, les totaux CRUD et les versions Electron/Chromium lorsqu'elles sont exposees par le preload.
-- API Node mise a jour en Express 4.18.1 + axios 0.27 cote front : contrat `/health` enrichi, nouvel endpoint `/meta`, recalcul des totaux, dependances rafraichies (`nodemon` 2.0.19).
-- CLI Node modernisee (`chalk` 5, `node-fetch` 3, `ora` 6, `yargs` 17.5) avec une option globale `--json` et la commande `status` pour sonder l'API.
-- Application Electron basculee sur Electron 19 (contextIsolation active, menu masque, `setWindowOpenHandler`) et expose des meta donnees de runtime via `desktopConfig`.
-- Scripts CDN passes a Vue 2.7, Vue Router 3.5, Axios 0.27; services partages exposes `getHealth`/`getMeta` pour reemploi (SPA/desktop/CLI).
+- Front-end reconstruit avec **Vite 4.3** et Vue 3.3 : composants SFC `script setup`, macros `defineOptions` et `defineModel`, Pinia 2.1 pour l'etat global, axios 1.4 et mise en forme responsive sans dependance lourde.
+- Tableau de bord revu : visualisation du statut API, totaux CRUD, runtime Electron expose via preload et liste des fonctionnalites clefs remontees par l'API.
+- API Express 4.18.2 securisee par Helmet 6, meta `vueTarget` passe en 3.3.4 et exposition d'un inventaire de fonctionnalites (`features`) consomme par la SPA, la CLI et l'application desktop.
+- CLI Node 18+ (`facturation-cli`) mise a niveau (chalk 5.3, node-fetch 3.3, ora 6.3, yargs 17.7) avec restitution des fonctionnalites du front dans la commande `status`.
+- Application Electron 24 charge directement le build Vite (`web/dist/index.html`), detecte un serveur Vite de dev via `VITE_DEV_SERVER_URL` et expose `desktopConfig.channel`.
 
-## Structure des sources
+## Structure
 
-- `index.html` : shell Bootstrap avec navigation hash, gabarits `<script type="text/x-template">` pour `dashboard`, `clients`, `produits`, `factures`, `facture-details`.
-- `css/app.css` : surcouches Bootstrap 3.
-- `js/services.js` : client Axios 0.27.2 (`apiService`) comprenant les appels `getHealth`/`getMeta` et detectant `desktopConfig`.
-- `js/app.js` : composants Composition API (Vue 2.7 compat) avec etat partage `effectScope`, fallback router 3, helpers de formatage et tableau de bord reactif.
-- `api/` : Express 4.18.1 (CORS, morgan) + endpoints CRUD + `/health` + `/meta`, seed en memoire et scripts `npm run dev`/`npm run seed`.
-- `desktop/` : Electron 19 (`main.js`, `preload.js`) affichant la SPA et injectant `desktopConfig`.
-- `cli/` : binaire `facturation-cli` ESM (commands `clients`, `produits`, `factures`, `details`, `status`, option `--json`).
+- `web/` : projet Vite (Vue 3.3, Pinia, Vue Router 4.2) contenant la SPA.
+  - `src/views/` : Dashboard, Clients, Produits, Factures, Details.
+  - `src/components/forms/` : champs reutilisables (`BaseField`, `SelectField`) basees sur `defineModel`.
+  - `src/stores/billing.js` : magasin Pinia centralisant les appels REST et les caches.
+- `api/` : Express 4.18.2 + Helmet 6, store en memoire, endpoints `/api/health`, `/api/meta` et CRUD complet.
+- `cli/` : binaire ESM `facturation-cli` couvrant `clients`, `produits`, `factures`, `details`, `status`.
+- `desktop/` : Electron 24 avec preload `desktopConfig` et chargement du build Vite.
+- `history.*.md` : historique en francais, anglais et arabe.
 
-## Mise en route rapide
+## Mise en route
 
-### API
+### API Express
 
 ```powershell
 cd api
 npm install
-npm run start        # lance Express sur http://localhost:3000/api
-npm run seed         # recharge le jeu de donnees sans demarrer le serveur
+npm run seed   # optionnel : (re)initialise les donnees et quitte
+npm run start  # http://localhost:3000/api
 ```
 
-Variables: `PORT`, `HOST`, `VUE_FACTURATION_API`. L'endpoint `/api/health` expose l'etat + meta, `/api/meta` retourne uniquement les statistiques.
+Variables : `PORT`, `HOST`, `VUE_FACTURATION_API`. Les endpoints `/api/health` et `/api/meta` renvoient `features`, `totals` et la cible Vue 3.3.4.
 
-### SPA web
+### SPA Vue 3.3 (Vite)
 
-- Servir la racine (`c:\GitHub\vue`) via un serveur statique (IIS Express, `npx http-server .`, etc.).
-- Adapter `window.__API_ROOT__` avant `js/services.js` si l'API n'est pas servie sur `http://localhost:3000/api`.
-- La route par defaut `/dashboard` affiche l'etat de l'API; les sections `Clients`, `Produits`, `Factures` conservent le CRUD historique.
+```powershell
+cd web
+npm install
+npm run dev       # Vite sur http://localhost:5173
+npm run build     # production dans web/dist/
+```
 
-### Application desktop
+Par defaut la SPA vise `http://localhost:3000/api`. Adapter la variable `VITE_API_ROOT` (`npm run dev -- --host ...`) ou definir `window.__API_ROOT__` dans `index.html` si besoin. Les vues :
+
+- **Dashboard** : statut API, totaux CRUD, runtime Electron et liste `features`.
+- **Clients / Produits** : formulaires liés via `defineModel`, validations locales et operations PUT/POST/Delete.
+- **Factures** : creation du header, navigation vers la vue detail.
+- **Detail** : gestion des lignes (produit, quantite, prix unitaire) avec recalcul total HT.
+
+### Application desktop Electron
 
 ```powershell
 cd desktop
 npm install
-npm run start        # electron 19 avec contextIsolation
+# en dev : lancer Vite (npm run dev dans web/) puis
+VITE_DEV_SERVER_URL=http://localhost:5173 npm run start
+
+# en production :
+npm --prefix ../web run build
+npm run start
 ```
 
-Le preload expose `window.desktopConfig` (API root, versions Electron/Chromium/Node) et alimente la SPA.
+`desktopConfig` expose `apiRoot`, `channel: "desktop"` et les versions runtime a la SPA.
 
-### CLI
+### CLI `facturation-cli`
 
 ```powershell
 cd cli
 npm install
-node cli.js status           # verifie l'etat (`--json` pour du brut)
-node cli.js clients list
-node cli.js factures create --numero FAC-2022-0001 --client CLI-0001 --date 2022-08-12 --details "[{\"reference\":\"PRD-001\",\"quantite\":2,\"prixUnitaire\":99.9}]"
-node cli.js details add --numero FAC-2022-0001 --reference PRD-002 --quantite 1 --prix 49.9
+node cli.js status --api http://localhost:3000/api
+node cli.js clients create --name "Acme Corp" --email facturation@acme.test
+node cli.js produits list --json
+node cli.js factures create --client CLI-0001 --details "[{\"reference\":\"PRD-001\",\"quantite\":2,\"prixUnitaire\":99.9}]"
 ```
 
-Ajouter `--api http://localhost:3001/api` pour cibler une autre instance. `npm link` expose le binaire global `facturation-cli`.
+Options globales : `--api` (URL de l'API), `--json` (reponses brutes). La commande `status` affiche les `features` exposes par l'API.
 
-## Domaines couverts
+## Domaines fonctionnels
 
-- **Clients** : identifiant, nom, email; CRUD complet via SPA, CLI, API.
-- **Produits** : reference, designation, prix unitaire (EUR), CRUD complet.
-- **Factures** : numero, date ISO, client, total HT recalcule, tableau de bord listant les totaux.
-- **Details de facture** : lien produit, quantite, prix unitaire, total de ligne; operations CRUD et recalcul cote API.
-- **Metriques** : endpoints `/health` et `/meta`, dashboard SPA et CLI `status`.
+- **Clients** : identifiant, nom, email (validation regex). CRUD complet API/SPA/CLI.
+- **Produits** : reference, designation, prix unitaire (nombre positif). CRUD complet.
+- **Factures** : numero, date ISO, client lie, total HT recalcule cote API.
+- **Details de facture** : reference produit, quantite, prix unitaire, total de ligne automatique.
+- **Meta et monitoring** : `features`, `generatedAt`, totaux agrèges et uptime process.
 
-## Notes techniques
+## Points techniques Vue 3.3
 
-- Compat couche Vue 2.7: fallback `effectScope`, `shallowReactive`, `useRoute`/`useRouter` lorsque Vue Router 3 ne fournit pas les composables; branchement automatique `createApp` ou `new Vue` selon la build chargee.
-- `DashboardView` partage la logique avec desktop/CLI via `apiService.getHealth`; formatages (`formatDuration`, `formatCurrency`) restent mutualises.
-- Les routes utilisent le hash history; `/` redirige vers `/dashboard`.
-- Electron active `contextIsolation`, masque la barre de menu et bloque `window.open`; `desktopConfig` expose des donnees figes (`Object.freeze`).
-- La CLI exploite `--json` pour faciliter les pipes (`facturation-cli clients list --json | jq ...`) et signale les meta donnees `/health`.
+- Utilisation de `defineOptions` pour nommer les composants et controler `inheritAttrs`.
+- Champs reutilisables basés sur `defineModel` (nouveaute 3.3) et `useId`.
+- Pinia 2.1 (`defineStore`) pour centraliser les appels axios et partager les caches CRUD.
+- Routage via Vue Router 4.2 (`createWebHashHistory`) compatible Electron.
+- Vite 4 pour le bundling, assets modernes (target `es2019`) et HMR.
 
-## Tests & evolutions
+## Evolutions possibles
 
-- `npm run dev` dans `api/` lance nodemon.
-- La CLI peut pivoter vers toute instance via `--api` et s'enchaine facilement dans des scripts shell.
-- Pour remplacer la persistance en memoire, substituer les stores dans `api/server.js` par une base (MongoDB, SQL) tout en conservant les contrats REST.
-- Le tableau de bord peut accueillir d'autres indicateurs (totaux par mois, encours) en etendant `/api/meta`.
+- Remplacer le store memoire par une base persistee (MongoDB, PostgreSQL) en conservant les contrats REST.
+- Ajouter l'authentification (JWT, OAuth2) en interceptant axios (`api.js`) et en enrichissant la CLI.
+- Alimenter le dashboard avec des KPIs supplementaires (CA mensuel, delais de paiement).
+- Industrialiser via tests end-to-end (Playwright) ou integration continue (GitHub Actions) en exploitant les scripts Vite et les commandes CLI.

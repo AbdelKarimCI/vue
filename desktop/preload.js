@@ -5,6 +5,7 @@ const { contextBridge } = require('electron');
 const API_ROOT = process.env.VUE_FACTURATION_API || 'http://localhost:3000/api';
 const desktopConfig = Object.freeze({
     apiRoot: API_ROOT,
+    channel: 'desktop',
     versions: {
         electron: process.versions.electron,
         chrome: process.versions.chrome,

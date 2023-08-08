@@ -303,6 +303,9 @@ async function handleStatus() {
             if (meta.vueTarget) {
                 console.log(chalk.cyan('Cible Vue:'), meta.vueTarget);
             }
+            if (Array.isArray(meta.features) && meta.features.length > 0) {
+                console.log(chalk.cyan('Fonctionnalites:'), meta.features.join(', '));
+            }
             if (meta.totals) {
                 console.log(chalk.cyan('Totaux:'));
                 console.table([meta.totals]);

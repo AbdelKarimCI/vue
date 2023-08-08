@@ -2,6 +2,15 @@
 
 Ce document reprend, pour chaque commit du depot Vue, le contenu du README tel qu'il etait au moment de la revision.
 
+## 2023-08-08 | vue-3.3
+
+### Suite Vue 3.3 "Rurouni Kenshin"
+- Reconstruction complete du front avec Vite 4.3, Vue 3.3.4, Vue Router 4.2 et Pinia 2.1 : composants SFC `script setup`, macros `defineOptions`/`defineModel`, formulaires reutilisables et layout responsive.
+- API Express 4.18.2 protege par Helmet 6, meta `vueTarget` passe a 3.3.4, exposition d'un inventaire `features` et rafraichissement des dependances (nodemon 2.0.22).
+- CLI ESM (`chalk` 5.3, `node-fetch` 3.3, `ora` 6.3, `yargs` 17.7) affichant les `features` dans la commande `status` et conservant le pilotage CRUD complet.
+- Application Electron 24 chargeant le build Vite (`web/dist`) ou un serveur Vite de developpement, `desktopConfig` enrichi (channel, versions runtime).
+- Documentation README pour decrire les nouveautes et les cas d'usage Vue 3.3.
+
 ## 2022-08-12 | vue-2.7
 
 ### Suite Vue 2.7 "Naruto"

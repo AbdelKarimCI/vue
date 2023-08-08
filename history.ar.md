@@ -2,6 +2,15 @@
 
 يحفظ هذا الملف نص README الموافق لكل نسخة في مستودع `vue`.
 
+## 2023-08-08 | vue-3.3
+
+### حزمة Vue 3.3 "Rurouni Kenshin"
+- إعادة بناء الواجهة الأمامية بالكامل بواسطة Vite 4.3 و Vue 3.3.4 و Vue Router 4.2 و Pinia 2.1 مع مكونات SFC بـ `script setup` و macro `defineModel` و `defineOptions`.
+- ترقية واجهة Express إلى 4.18.2 مع Helmet 6 وإرجاع حقل `features` الجديد ضمن `/api/health` و `/api/meta` بالإضافة إلى تحديث الاعتمادات (nodemon 2.0.22).
+- تحديث سطر الأوامر (chalk 5.3، node-fetch 3.3، ora 6.3، yargs 17.7) لعرض `features` في أمر `status` مع الإبقاء على عمليات CRUD.
+- ترقية تطبيق Electron إلى الإصدار 24 مع تحميل بناء Vite (`web/dist`) أو خادم التطوير (`VITE_DEV_SERVER_URL`) وإظهار `desktopConfig.channel`.
+- تحديث ملفات README وسجل portfolio لتوثيق حالات الاستخدام الخاصة بـ Vue 3.3 وتكاملات الفوترة.
+
 ## 2022-08-12 | vue-2.7
 
 ### حزمة Vue 2.7 "Naruto"
@@ -117,4 +126,8 @@
    - **تفاصيل الفاتورة**: إدارة الأسطر من الواجهة المتخصصة.
 
 تعرض التنبيهات رسائل الأخطاء القادمة من WebApiApp (التحقق، رموز HTTP، المصادقة).
+
+
+
+
 

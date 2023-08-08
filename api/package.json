@@ -1,8 +1,8 @@
 {
   "name": "vue-facturation-api",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
-  "description": "API REST facturation (Clients, Produits, Factures, Details) pour la suite Vue 3.2.",
+  "description": "API REST facturation (Clients, Produits, Factures, Details) pour la suite Vue 3.3.",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
@@ -11,11 +11,11 @@
   },
   "dependencies": {
     "cors": "^2.8.5",
-    "express": "^4.18.1",
-    "morgan": "^1.10.0",
-    "uuid": "^8.3.2"
+    "express": "^4.18.2",
+    "helmet": "^6.1.5",
+    "morgan": "^1.10.0"
   },
   "devDependencies": {
-    "nodemon": "^2.0.19"
+    "nodemon": "^2.0.22"
   }
 }

@@ -2,8 +2,8 @@
 
 const express = require('express');
 const cors = require('cors');
+const helmet = require('helmet');
 const morgan = require('morgan');
-const { v4: uuid } = require('uuid');
 const pkg = require('./package.json');
 
 const API_PREFIX = '/api';
@@ -11,6 +11,12 @@ const PORT = process.env.PORT || 3000;
 const HOST = process.env.HOST || '0.0.0.0';
 
 const app = express();
+app.use(
+    helmet({
+        crossOriginResourcePolicy: false,
+        crossOriginEmbedderPolicy: false
+    })
+);
 app.use(cors());
 app.use(express.json());
 app.use(morgan('dev'));
@@ -35,7 +41,13 @@ function buildMeta() {
     return {
         name: pkg.name,
         version: pkg.version,
-        vueTarget: '2.7.14',
+        vueTarget: '3.3.4',
+        features: [
+            'vue@3.3 defineModel',
+            'pinia@2.1 store partage',
+            'vite@4 build pipeline'
+        ],
+        generatedAt: new Date().toISOString(),
         totals: {
             clients: store.clients.size,
             produits: store.produits.size,

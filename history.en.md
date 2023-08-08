@@ -2,6 +2,15 @@
 
 This document preserves the README content that accompanied each commit in the `vue` repository.
 
+## 2023-08-08 | vue-3.3
+
+### Vue 3.3 "Rurouni Kenshin" Suite
+- Complete SPA rebuild on Vite 4.3 with Vue 3.3.4, Vue Router 4.2 and Pinia 2.1: `script setup` SFCs, `defineOptions`/`defineModel` macros, reusable form fields and a responsive sidebar layout.
+- Express API upgraded to 4.18.2 with Helmet 6, `vueTarget` set to 3.3.4, a new `features` inventory exposed through `/api/health` and `/api/meta`, and refreshed tooling (nodemon 2.0.22).
+- CLI ESM refreshed (chalk 5.3, node-fetch 3.3, ora 6.3, yargs 17.7) with the `status` command now echoing the API-provided `features` alongside CRUD helpers.
+- Electron desktop client moved to v24, able to load the Vite dev server (`VITE_DEV_SERVER_URL`) or the built `web/dist`, and exposing enriched `desktopConfig` metadata.
+- README and portfolio entries updated to document Vue 3.3 use cases and the multi-client billing workflow.
+
 ## 2022-08-12 | vue-2.7
 
 ### Vue 2.7 "Naruto" Suite
