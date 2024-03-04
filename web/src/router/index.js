@@ -6,16 +6,15 @@ const Produits = () => import('@/views/ProduitsView.vue');
 const Factures = () => import('@/views/FacturesView.vue');
 const FactureDetails = () => import('@/views/FactureDetailsView.vue');
 
+const APP_TITLE = 'Suite Facturation';
+
 const router = createRouter({
   history: createWebHashHistory(),
   scrollBehavior() {
     return { top: 0 };
   },
   routes: [
-    {
-      path: '/',
-      redirect: '/dashboard'
-    },
+    { path: '/', redirect: '/dashboard' },
     {
       path: '/dashboard',
       name: 'dashboard',
@@ -45,19 +44,15 @@ const router = createRouter({
       name: 'facture-details',
       component: FactureDetails,
       props: true,
-      meta: { title: 'Détails de facture' }
+      meta: { title: 'Details de facture' }
     },
-    {
-      path: '/:pathMatch(.*)*',
-      redirect: '/dashboard'
-    }
+    { path: '/:pathMatch(.*)*', redirect: '/dashboard' }
   ]
 });
 
 router.afterEach((to) => {
-  if (to.meta?.title) {
-    document.title = `Suite Facturation · ${to.meta.title}`;
-  }
+  const suffix = to.meta?.title ? ` - ${to.meta.title}` : '';
+  document.title = `${APP_TITLE}${suffix}`;
 });
 
 export default router;

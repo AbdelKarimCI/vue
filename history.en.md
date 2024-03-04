@@ -2,12 +2,21 @@
 
 This document preserves the README content that accompanied each commit in the `vue` repository.
 
+## 2024-03-04 | vue-3.4
+
+### Vue 3.4 "Slam Dunk" Suite
+- End-to-end upgrade to Vue 3.4.15, Vite 5.1, Pinia 2.1.7, Axios 1.6.7, and Electron 28 across SPA, API, CLI, and desktop targets.
+- Vite SPA: `BaseField`/`SelectField` now expose `v-model` + `v-model:dirty` via `defineModel` setters, `useTemplateRef` drives auto-focus, and `RouterView` is wrapped in `Suspense`.
+- Express API 4.18.3 reports `vueTarget` 3.4.15 and refreshed `features` (Vue 3.4 + Vite 5 + Electron 28) for SPA/CLI/desktop consumers.
+- CLI and desktop clients reuse the new metadata (preload `desktopConfig`, unchanged CRUD commands) while staying in sync with the API.
+- Documentation (README, history FR/EN/AR, portfolio) refreshed for the Vue 3.4 wave.
+
 ## 2023-08-08 | vue-3.3
 
 ### Vue 3.3 "Rurouni Kenshin" Suite
-- Complete SPA rebuild on Vite 4.3 with Vue 3.3.4, Vue Router 4.2 and Pinia 2.1: `script setup` SFCs, `defineOptions`/`defineModel` macros, reusable form fields and a responsive sidebar layout.
+- Complete SPA rebuild on Vite 4.3 with Vue 3.3.4, Vue Router 4.2, and Pinia 2.1: `script setup` SFCs, `defineOptions`/`defineModel` macros, reusable form fields, and a responsive sidebar layout.
 - Express API upgraded to 4.18.2 with Helmet 6, `vueTarget` set to 3.3.4, a new `features` inventory exposed through `/api/health` and `/api/meta`, and refreshed tooling (nodemon 2.0.22).
-- CLI ESM refreshed (chalk 5.3, node-fetch 3.3, ora 6.3, yargs 17.7) with the `status` command now echoing the API-provided `features` alongside CRUD helpers.
+- CLI ESM refreshed (chalk 5.3, node-fetch 3.3, ora 6.3, yargs 17.7) with the `status` command echoing API-provided `features` alongside CRUD helpers.
 - Electron desktop client moved to v24, able to load the Vite dev server (`VITE_DEV_SERVER_URL`) or the built `web/dist`, and exposing enriched `desktopConfig` metadata.
 - README and portfolio entries updated to document Vue 3.3 use cases and the multi-client billing workflow.
 
@@ -26,7 +35,7 @@ This document preserves the README content that accompanied each commit in the `
 - Upgraded to Vue 3.2.0 and Vue Router 4.0.11 (shared state enclosed in `effectScope`, `shallowReactive` for in-flight requests, `<Suspense>` around `router-view`, `app.config.unwrapInjectedRef` enabled).
 - Added a dedicated Express 4.17 REST API (`api/server.js`) covering Clients/Products/Invoices/Details with automatic total recomputation and seeded demo data.
 - Introduced cross-platform clients: Electron 13.2 app reusing the SPA and a Node CLI (`yargs`, `node-fetch`, `chalk`, `ora`) offering full CRUD coverage.
-- `js/services.js` now recognises injected API roots (desktop/CLI) while keeping Axios 0.18 compatibility for existing deployments.
+- `js/services.js` recognises injected API roots (desktop/CLI) while keeping Axios 0.18 compatibility for existing deployments.
 
 ## 2020-10-15 | vue-3.0
 
@@ -48,8 +57,8 @@ This document preserves the README content that accompanied each commit in the `
 
 ### Vue.js 2.5 Upgrade
 - Upgraded to Vue 2.5.3 and Vue Router 3.0.1 (official Vue 2.5 support, uniform active classes, scrollBehavior).
-- Replaced vue-resource with Axios 0.16 (shared HTTP client with baseURL, JSON headers, normalized network errors).
-- Enabled Vue.config.errorHandler and silenced productionTip for better diagnostics.
+- Replaced vue-resource with Axios 0.16 (shared HTTP client with baseURL, JSON headers, normalised network errors).
+- Enabled `Vue.config.errorHandler` and silenced `productionTip` for better diagnostics.
 - Router now resets scroll position after navigation while keeping existing CRUD flows intact.
 - README and portfolio entries updated to reflect the new stack.
 

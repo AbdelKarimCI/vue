@@ -48,10 +48,11 @@
     </AppCard>
 
     <AppCard v-if="showForm" :title="editorTitle" subtitle="Edition via champs lies (defineModel)">
-      <form class="form-grid" @submit.prevent="save">
+      <form ref="produitForm" class="form-grid" @submit.prevent="save">
         <BaseField
           label="Reference"
           v-model="form.reference"
+          v-model:dirty="formTouched.reference"
           placeholder="PRD-001"
           :required="true"
           :autofocus="true"
@@ -62,6 +63,7 @@
         <BaseField
           label="Designation"
           v-model="form.designation"
+          v-model:dirty="formTouched.designation"
           placeholder="Abonnement SaaS"
           :required="true"
           :error="formErrors.designation"
@@ -70,6 +72,7 @@
         <BaseField
           label="Prix unitaire (EUR)"
           v-model="form.prixUnitaire"
+          v-model:dirty="formTouched.prixUnitaire"
           type="number"
           step="0.01"
           min="0"
@@ -77,6 +80,10 @@
           :required="true"
           :error="formErrors.prixUnitaire"
         />
+
+        <p v-if="dirtyFields.length" class="text-muted text-small">
+          Champs modifies : {{ dirtyFields.join(', ') }}.
+        </p>
 
         <div class="toolbar">
           <button class="btn btn-primary" type="submit" :disabled="saving">
@@ -92,7 +99,7 @@
 </template>
 
 <script setup>
-import { computed, reactive, ref, watch } from 'vue';
+import { computed, nextTick, reactive, ref, useTemplateRef, watch } from 'vue';
 import { storeToRefs } from 'pinia';
 import PageHeader from '@/components/ui/PageHeader.vue';
 import AppCard from '@/components/ui/AppCard.vue';
@@ -118,6 +125,12 @@ const form = reactive({
   _isEdit: false
 });
 
+const formTouched = reactive({
+  reference: false,
+  designation: false,
+  prixUnitaire: false
+});
+
 const formErrors = reactive({
   reference: '',
   designation: '',
@@ -128,11 +141,22 @@ const editorTitle = computed(() =>
   form._isEdit ? `Modifier ${form.reference}` : 'Nouveau produit'
 );
 
+const dirtyFields = computed(() =>
+  Object.entries(formTouched)
+    .filter(([, value]) => value)
+    .map(([key]) => key)
+);
+
+const produitForm = useTemplateRef('produitForm');
+
 function resetForm() {
   form.reference = '';
   form.designation = '';
   form.prixUnitaire = '';
   form._isEdit = false;
+  Object.keys(formTouched).forEach((key) => {
+    formTouched[key] = false;
+  });
   Object.keys(formErrors).forEach((key) => {
     formErrors[key] = '';
   });
@@ -213,9 +237,16 @@ async function remove(produit) {
 
 watch(
   () => showForm.value,
-  (value) => {
+  async (value) => {
     if (!value) {
       resetForm();
+      return;
+    }
+    await nextTick();
+    const formElement = produitForm.value;
+    if (formElement) {
+      const firstInput = formElement.querySelector('input');
+      firstInput?.focus();
     }
   }
 );

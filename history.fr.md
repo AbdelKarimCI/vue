@@ -2,11 +2,20 @@
 
 Ce document reprend, pour chaque commit du depot Vue, le contenu du README tel qu'il etait au moment de la revision.
 
+## 2024-03-04 | vue-3.4
+
+### Suite Vue 3.4 "Slam Dunk"
+- Migration complete vers Vue 3.4.15, Vite 5.1, Pinia 2.1.7, Axios 1.6.7 et Electron 28 pour la suite (SPA, API, CLI, desktop).
+- SPA Vite : formulaires `BaseField`/`SelectField` avec `v-model` et `v-model:dirty`, `defineModel` (setter trim) et `useTemplateRef` pour le focus; `RouterView` encapsule `Suspense`.
+- API Express 4.18.3 expose une meta `vueTarget` 3.4.15 et un inventaire `features` mis a jour (Vue 3.4 + Vite 5 + Electron 28).
+- CLI Node et application desktop reutilisent ces nouveautes (meta partagee via preload `desktopConfig`, commandes CRUD invariantes).
+- Documentation (README, history FR/EN/AR, portfolio) alignee sur la vague Vue 3.4.
+
 ## 2023-08-08 | vue-3.3
 
 ### Suite Vue 3.3 "Rurouni Kenshin"
 - Reconstruction complete du front avec Vite 4.3, Vue 3.3.4, Vue Router 4.2 et Pinia 2.1 : composants SFC `script setup`, macros `defineOptions`/`defineModel`, formulaires reutilisables et layout responsive.
-- API Express 4.18.2 protege par Helmet 6, meta `vueTarget` passe a 3.3.4, exposition d'un inventaire `features` et rafraichissement des dependances (nodemon 2.0.22).
+- API Express 4.18.2 protegee par Helmet 6, meta `vueTarget` en 3.3.4, exposition d'un inventaire `features` et rafraichissement des dependances (nodemon 2.0.22).
 - CLI ESM (`chalk` 5.3, `node-fetch` 3.3, `ora` 6.3, `yargs` 17.7) affichant les `features` dans la commande `status` et conservant le pilotage CRUD complet.
 - Application Electron 24 chargeant le build Vite (`web/dist`) ou un serveur Vite de developpement, `desktopConfig` enrichi (channel, versions runtime).
 - Documentation README pour decrire les nouveautes et les cas d'usage Vue 3.3.
@@ -56,76 +65,73 @@ Ce document reprend, pour chaque commit du depot Vue, le contenu du README tel q
 ## 2016-11-15 | vue-2.0
 
 ### Application Vue.js 2.0 pour WebApiApp
-Cette interface consomme le projet **WebApiApp** (.NET Framework) en tirant parti de l'écosystème : Vue 2.0.3, Vue Router 2.0.1 et vue-resource 1.0.3.
+Cette interface consomme le projet **WebApiApp** (.NET Framework) en tirant parti de l'ecosysteme : Vue 2.0.3, Vue Router 2.0.1 et vue-resource 1.0.3.
 
-#### Principales évolutions
-- Migration vers Vue 2 : nouvelles directives (
-outer-link, :key, raccourcis @/:), routeur 2.x et instance racine 
-ew Vue({ router }).
-- Composants réécrits en options Vue 2 avec partage de mixins et helpers (gestion d'erreurs, formatages).
-- Adaptation des appels HTTP à vue-resource 1.x (
-esponse.body, configuration par défaut, surcharge API_ROOT).
-- Conservation intégrale des parcours CRUD (clients, produits, factures, détails de facture) et des validations côté interface.
+#### Principales evolutions
+- Migration vers Vue 2 : nouvelles directives (v-on shorthand, :key, etc.), routeur 2.x et instance racine `new Vue({ router })`.
+- Composants re-ecrits en options Vue 2 avec partage de mixins et helpers (gestion d'erreurs, formatages).
+- Adaptation des appels HTTP a vue-resource 1.x (`response.body`, configuration par defaut, surcharge `API_ROOT`).
+- Conservation integrale des parcours CRUD (clients, produits, factures, details de facture) et des validations cote interface.
 
 #### Structure
-- index.html : point d'entrée, dépendances CDN et gabarits <script type="text/x-template">.
-- css/app.css : styles complémentaires Bootstrap.
-- js/services.js : configuration de vue-resource, construction des URL et exposition d'apiService.
-- js/app.js : mixins utilitaires, composants Vue 2, définition du routeur et bootstrap.
+- `index.html` : point d'entree, dependances CDN et gabarits `<script type="text/x-template">`.
+- `css/app.css` : styles complementaires Bootstrap.
+- `js/services.js` : configuration de vue-resource, construction des URL et exposition d'`apiService`.
+- `js/app.js` : mixins utilitaires, composants Vue 2, definition du routeur et bootstrap.
 
-#### Pré-requis
-1. Publier ou héberger **WebApiApp** (IIS Express, IIS, self-host, etc.) et noter l'URL racine de l'API (http://localhost:xxxx/api par défaut).
-2. Autoriser les requêtes XHR vers cette URL (même domaine ou CORS configuré).
-3. Prévoir l'authentification requise par les contrôleurs [Authorize] (token bearer, cookie, configuration IIS...).
+#### Pre-requis
+1. Publier ou heberger **WebApiApp** (IIS Express, IIS, self-host, etc.) et noter l'URL racine de l'API (http://localhost:xxxx/api par defaut).
+2. Autoriser les requetes XHR vers cette URL (meme domaine ou CORS configure).
+3. Prevoir l'authentification requise par les controleurs `[Authorize]` (token bearer, cookie, configuration IIS...).
 
 #### Utilisation
-1. Servir les fichiers statiques (IIS, http-server, lite-server, etc.) ou ouvrir index.html si le navigateur autorise les requêtes cross-origin.
-2. Si l'API est hébergée sur un autre domaine/port, définir la constante avant js/services.js :
+1. Servir les fichiers statiques (IIS, http-server, lite-server, etc.) ou ouvrir `index.html` si le navigateur autorise les requetes cross-origin.
+2. Si l'API est hebergee sur un autre domaine/port, definir la constante avant `js/services.js` :
 
-   `html
+   ```html
    <script>
        window.__API_ROOT__ = 'http://localhost:5000/api';
    </script>
-   `
+   ```
 
 3. Naviguer dans l'interface :
-   - **Clients** : création, modification, suppression.
-   - **Produits** : création, modification, suppression.
-   - **Factures** : création, modification (avec conservation automatique des détails), suppression.
-   - **Détails de facture** : consultation et édition dynamique des lignes.
+   - **Clients** : creation, modification, suppression.
+   - **Produits** : creation, modification, suppression.
+   - **Factures** : creation, modification (avec conservation automatique des details), suppression.
+   - **Details de facture** : consultation et edition dynamique des lignes.
 
-Les messages d'erreur affichent les retours de WebApiApp (validations, statuts HTTP, problèmes d'authentification). Ajustez au besoin le comportement dans js/app.js (mixin ErrorHandler) si votre API renvoie un format personnalisé.
+Les messages d'erreur affichent les retours de WebApiApp (validations, statuts HTTP, problemes d'authentification). Ajustez au besoin le comportement dans `js/app.js` (mixin `ErrorHandler`) si votre API renvoie un format personnalise.
 
 ## 2015-12-03 | vue-1.0
 
 ### Application Vue.js pour WebApiApp
-Cette interface a été conçue pour consommer le projet **WebApiApp** (.NET Framework) en s'appuyant sur l'écosystème Vue : Vue 1.0, vue-router 0.7 et vue-resource 0.7.
+Cette interface a ete concue pour consommer le projet **WebApiApp** (.NET Framework) en s'appuyant sur l'ecosysteme Vue : Vue 1.0, vue-router 0.7 et vue-resource 0.7.
 
 #### Structure
-- index.html : point d'entrée avec les dépendances CDN et les gabarits des vues.
-- css/app.css : styles complémentaires.
-- js/services.js : configuration de vue-resource et wrapper des appels HTTP.
-- js/app.js : déclaration du routeur et des composants CRUD (clients, produits, factures, détails).
+- `index.html` : point d'entree avec les dependances CDN et les gabarits des vues.
+- `css/app.css` : styles complementaires.
+- `js/services.js` : configuration de vue-resource et wrapper des appels HTTP.
+- `js/app.js` : declaration du routeur et des composants CRUD (clients, produits, factures, details).
 
-#### Pré-requis
-1. Publier ou héberger **WebApiApp** (par exemple via IIS Express ou IIS) et noter l'URL racine de l'API (par défaut http://localhost:xxxx/api).
-2. S'assurer que le navigateur autorise les requêtes XHR vers cette URL (même domaine ou CORS configuré).
-3. Les contrôleurs Web API exigent une authentification [Authorize] : fournir un token ou configurer l'authentification selon votre environnement.
+#### Pre-requis
+1. Publier ou heberger **WebApiApp** (par exemple via IIS Express ou IIS) et noter l'URL racine de l'API (par defaut http://localhost:xxxx/api).
+2. S'assurer que le navigateur autorise les requetes XHR vers cette URL (meme domaine ou CORS configure).
+3. Les controleurs Web API exigent une authentification `[Authorize]` : fournir un token ou configurer l'authentification selon votre environnement.
 
 #### Utilisation
-1. Servir les fichiers statiques (IIS, http-server, hébergement intégré, etc.) ou ouvrir index.html directement si le navigateur autorise les requêtes cross-origin.
-2. Si l'API n'est pas accessible via le même domaine, ajouter avant js/services.js dans index.html :
+1. Servir les fichiers statiques (IIS, http-server, hebergement integre, etc.) ou ouvrir `index.html` directement si le navigateur autorise les requetes cross-origin.
+2. Si l'API n'est pas accessible via le meme domaine, ajouter avant `js/services.js` dans `index.html` :
 
-   `html
+   ```html
    <script>
        window.__API_ROOT__ = 'http://localhost:5000/api';
    </script>
-   `
+   ```
 
 3. Naviguer dans l'interface :
-   - **Clients** : création, modification, suppression.
-   - **Produits** : création, modification, suppression.
-   - **Factures** : création, modification (avec conservation des détails), suppression.
-   - **Détails de facture** : gestion des lignes via la vue dédiée.
+   - **Clients** : creation, modification, suppression.
+   - **Produits** : creation, modification, suppression.
+   - **Factures** : creation, modification (avec conservation des details), suppression.
+   - **Details de facture** : gestion des lignes via la vue dediee.
 
-Les notifications d'erreur affichent les messages renvoyés par WebApiApp (validations, codes HTTP, problèmes d'authentification).
+Les notifications d'erreur affichent les messages renvoyes par WebApiApp (validations, codes HTTP, problemes d'authentification).

@@ -53,10 +53,11 @@
     </AppCard>
 
     <AppCard v-if="showForm" :title="editorTitle" subtitle="Edition du header de facture">
-      <form class="form-grid" @submit.prevent="save">
+      <form ref="factureForm" class="form-grid" @submit.prevent="save">
         <BaseField
           label="Numero"
           v-model="form.numero"
+          v-model:dirty="formTouched.numero"
           placeholder="FAC-2023-0001"
           :required="true"
           :autofocus="true"
@@ -67,6 +68,7 @@
         <BaseField
           label="Date d'emission"
           v-model="form.dateEmission"
+          v-model:dirty="formTouched.dateEmission"
           type="date"
           :required="true"
           :error="formErrors.dateEmission"
@@ -75,11 +77,16 @@
         <SelectField
           label="Client"
           v-model="form.clientId"
+          v-model:dirty="formTouched.clientId"
           :options="clientOptions"
           :required="true"
           :error="formErrors.clientId"
           placeholder="Choisir un client"
         />
+
+        <p v-if="dirtyFields.length" class="text-muted text-small">
+          Champs modifies : {{ dirtyFields.join(', ') }}.
+        </p>
 
         <div class="toolbar">
           <button class="btn btn-primary" type="submit" :disabled="saving">
@@ -99,7 +106,7 @@
 </template>
 
 <script setup>
-import { computed, reactive, ref, watch } from 'vue';
+import { computed, nextTick, reactive, ref, useTemplateRef, watch } from 'vue';
 import { storeToRefs } from 'pinia';
 import PageHeader from '@/components/ui/PageHeader.vue';
 import AppCard from '@/components/ui/AppCard.vue';
@@ -127,6 +134,12 @@ const form = reactive({
   _isEdit: false
 });
 
+const formTouched = reactive({
+  numero: false,
+  dateEmission: false,
+  clientId: false
+});
+
 const formErrors = reactive({
   numero: '',
   dateEmission: '',
@@ -136,6 +149,14 @@ const formErrors = reactive({
 const editorTitle = computed(() =>
   form._isEdit ? `Modifier ${form.numero}` : 'Nouvelle facture'
 );
+
+const dirtyFields = computed(() =>
+  Object.entries(formTouched)
+    .filter(([, value]) => value)
+    .map(([key]) => key)
+);
+
+const factureForm = useTemplateRef('factureForm');
 
 const clientOptions = computed(() => {
   if (!clients.value.length) {
@@ -153,6 +174,9 @@ function resetForm() {
   form.clientId = '';
   form.originalNumero = '';
   form._isEdit = false;
+  Object.keys(formTouched).forEach((key) => {
+    formTouched[key] = false;
+  });
   Object.keys(formErrors).forEach((key) => {
     formErrors[key] = '';
   });
@@ -244,9 +268,16 @@ async function remove(facture) {
 
 watch(
   () => showForm.value,
-  (value) => {
+  async (value) => {
     if (!value) {
       resetForm();
+      return;
+    }
+    await nextTick();
+    const formElement = factureForm.value;
+    if (formElement) {
+      const firstInput = formElement.querySelector('input, select');
+      firstInput?.focus();
     }
   }
 );

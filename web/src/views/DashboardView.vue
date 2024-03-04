@@ -2,7 +2,7 @@
   <div class="panel-grid">
     <PageHeader
       title="Tableau de bord"
-      subtitle="Suivi en direct de l'API Express, des jeux de donnees et de la cible Vue 3.3."
+      subtitle="Suivi en direct de l'API Express, des jeux de donnees et de la cible Vue 3.4."
     >
       <button class="btn btn-secondary" :disabled="loadingAny" @click="refresh">
         Rafraichir

@@ -78,6 +78,14 @@ a {
   background: radial-gradient(circle at top left, rgba(16, 185, 129, 0.08), transparent 55%), #f9fafb;
 }
 
+.suspense-fallback {
+  display: grid;
+  place-items: center;
+  padding: 3rem 0;
+  font-weight: 600;
+  color: #0f766e;
+}
+
 .page-header {
   display: flex;
   justify-content: space-between;

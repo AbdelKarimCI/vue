@@ -1,7 +1,7 @@
 {
   "name": "vue-facturation-cli",
-  "version": "1.1.0",
-  "description": "Interface ligne de commande Vue 3.3 pour piloter l'API de facturation.",
+  "version": "1.2.0",
+  "description": "Interface ligne de commande Vue 3.4 pour piloter l'API de facturation.",
   "bin": {
     "facturation-cli": "cli.js"
   },

@@ -41,11 +41,12 @@ function buildMeta() {
     return {
         name: pkg.name,
         version: pkg.version,
-        vueTarget: '3.3.4',
+        vueTarget: '3.4.15',
         features: [
-            'vue@3.3 defineModel',
-            'pinia@2.1 store partage',
-            'vite@4 build pipeline'
+            'vue@3.4 multi v-model defineModel et useTemplateRef',
+            'pinia@2.1 composition stores reactifs',
+            'vite@5 build pipeline full ESM',
+            'electron@28 preload desktopConfig'
         ],
         generatedAt: new Date().toISOString(),
         totals: {

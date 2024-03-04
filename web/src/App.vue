@@ -14,7 +14,16 @@
       </nav>
     </aside>
     <main class="app-main">
-      <RouterView />
+      <RouterView v-slot="{ Component }">
+        <Suspense>
+          <component :is="Component" />
+          <template #fallback>
+            <div class="suspense-fallback">
+              Chargement des vues Vue 3.4...
+            </div>
+          </template>
+        </Suspense>
+      </RouterView>
     </main>
   </div>
 </template>

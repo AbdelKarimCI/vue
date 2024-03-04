@@ -48,10 +48,11 @@
     </AppCard>
 
     <AppCard v-if="showForm" :title="editorTitle" subtitle="Edition via la macro defineModel">
-      <form class="form-grid" @submit.prevent="save">
+      <form ref="clientForm" class="form-grid" @submit.prevent="save">
         <BaseField
           label="Identifiant"
           v-model="form.identifiant"
+          v-model:dirty="formTouched.identifiant"
           placeholder="CLI-0001"
           :required="true"
           :autofocus="true"
@@ -62,6 +63,7 @@
         <BaseField
           label="Nom"
           v-model="form.nom"
+          v-model:dirty="formTouched.nom"
           placeholder="Acme Corp"
           :required="true"
           :error="formErrors.nom"
@@ -70,11 +72,16 @@
         <BaseField
           label="Email"
           v-model="form.email"
+          v-model:dirty="formTouched.email"
           placeholder="contact@example.com"
           type="email"
           :error="formErrors.email"
           hint="Optionnel mais recommande pour l'envoi automatique des factures."
         />
+
+        <p v-if="dirtyFields.length" class="text-muted text-small">
+          Champs modifies (Vue 3.4 defineModel) : {{ dirtyFields.join(', ') }}.
+        </p>
 
         <div class="toolbar">
           <button class="btn btn-primary" type="submit" :disabled="saving">
@@ -90,7 +97,7 @@
 </template>
 
 <script setup>
-import { computed, reactive, ref, watch } from 'vue';
+import { computed, nextTick, reactive, ref, useTemplateRef, watch } from 'vue';
 import { storeToRefs } from 'pinia';
 import PageHeader from '@/components/ui/PageHeader.vue';
 import AppCard from '@/components/ui/AppCard.vue';
@@ -115,6 +122,12 @@ const form = reactive({
   _isEdit: false
 });
 
+const formTouched = reactive({
+  identifiant: false,
+  nom: false,
+  email: false
+});
+
 const formErrors = reactive({
   identifiant: '',
   nom: '',
@@ -125,11 +138,22 @@ const editorTitle = computed(() =>
   form._isEdit ? `Modifier ${form.identifiant}` : 'Nouveau client'
 );
 
+const dirtyFields = computed(() =>
+  Object.entries(formTouched)
+    .filter(([, value]) => value)
+    .map(([key]) => key)
+);
+
+const clientForm = useTemplateRef('clientForm');
+
 function resetForm() {
   form.identifiant = '';
   form.nom = '';
   form.email = '';
   form._isEdit = false;
+  Object.keys(formTouched).forEach((key) => {
+    formTouched[key] = false;
+  });
   Object.keys(formErrors).forEach((key) => {
     formErrors[key] = '';
   });
@@ -209,9 +233,16 @@ async function remove(client) {
 
 watch(
   () => showForm.value,
-  (value) => {
+  async (value) => {
     if (!value) {
       resetForm();
+      return;
+    }
+    await nextTick();
+    const formElement = clientForm.value;
+    if (formElement) {
+      const firstInput = formElement.querySelector('input');
+      firstInput?.focus();
     }
   }
 );

@@ -9,6 +9,7 @@
       v-model="modelValue"
       class="shadowed"
       :required="required"
+      @change="markDirty"
     >
       <option disabled value="">{{ placeholder }}</option>
       <option v-for="option in options" :key="option.value" :value="option.value">
@@ -43,7 +44,7 @@ const props = withDefaults(
     },
     placeholder: {
       type: String,
-      default: 'Sélectionner…'
+      default: 'Selectionner'
     },
     required: {
       type: Boolean,
@@ -62,19 +63,34 @@ const props = withDefaults(
       default: () => []
     }
   }),
-  {
-    placeholder: 'Sélectionner…'
-  }
+  {}
 );
 
 const modelValue = defineModel({
   local: 'modelValue',
-  default: ''
+  default: '',
+  set(value) {
+    if (typeof value === 'string') {
+      return value.trim();
+    }
+    return value ?? '';
+  },
+  get(value) {
+    return value ?? '';
+  }
+});
+
+const dirtyModel = defineModel('dirty', {
+  default: false
 });
 
 const slots = defineSlots();
 const uid = useId();
 const selectId = computed(() => props.id || `select-${uid}`);
+
+function markDirty() {
+  dirtyModel.value = true;
+}
 </script>
 
 <style scoped>

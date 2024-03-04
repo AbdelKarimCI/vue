@@ -13,6 +13,8 @@
       :required="required"
       :placeholder="placeholder"
       :autofocus="autofocus"
+      @input="markDirty"
+      @blur="markDirty"
     />
     <p v-if="error" class="alert text-small">{{ error }}</p>
     <p v-else-if="hint || slots.hint" class="text-muted text-small">
@@ -72,7 +74,20 @@ const props = withDefaults(
 
 const modelValue = defineModel({
   local: 'modelValue',
-  default: ''
+  default: '',
+  set(value) {
+    if (typeof value === 'string' && props.type !== 'password') {
+      return value.trimStart();
+    }
+    return value ?? '';
+  },
+  get(value) {
+    return value ?? '';
+  }
+});
+
+const dirtyModel = defineModel('dirty', {
+  default: false
 });
 
 const slots = defineSlots();
@@ -80,6 +95,10 @@ const attrs = useAttrs();
 const uid = useId();
 
 const inputId = computed(() => props.id || `field-${uid}`);
+
+function markDirty() {
+  dirtyModel.value = true;
+}
 </script>
 
 <style scoped>

@@ -86,10 +86,11 @@
     </AppCard>
 
     <AppCard :title="editorTitle" subtitle="Edition dynamique basee sur defineModel">
-      <form class="form-grid splitted" @submit.prevent="save">
+      <form ref="detailForm" class="form-grid splitted" @submit.prevent="save">
         <SelectField
           label="Produit"
           v-model="form.reference"
+          v-model:dirty="formTouched.reference"
           :options="produitOptions"
           :required="true"
           :error="formErrors.reference"
@@ -99,6 +100,7 @@
         <BaseField
           label="Quantite"
           v-model="form.quantite"
+          v-model:dirty="formTouched.quantite"
           type="number"
           min="1"
           step="1"
@@ -109,12 +111,17 @@
         <BaseField
           label="Prix unitaire (EUR)"
           v-model="form.prixUnitaire"
+          v-model:dirty="formTouched.prixUnitaire"
           type="number"
           step="0.01"
           min="0"
           :required="true"
           :error="formErrors.prixUnitaire"
         />
+
+        <p v-if="dirtyFields.length" class="text-muted text-small">
+          Champs modifies : {{ dirtyFields.join(', ') }}.
+        </p>
 
         <div class="toolbar">
           <button class="btn btn-primary" type="submit" :disabled="saving">
@@ -130,7 +137,7 @@
 </template>
 
 <script setup>
-import { computed, reactive, ref, watch } from 'vue';
+import { computed, nextTick, reactive, ref, useTemplateRef, watch } from 'vue';
 import { storeToRefs } from 'pinia';
 import PageHeader from '@/components/ui/PageHeader.vue';
 import AppCard from '@/components/ui/AppCard.vue';
@@ -163,6 +170,12 @@ const form = reactive({
   _isEdit: false
 });
 
+const formTouched = reactive({
+  reference: false,
+  quantite: false,
+  prixUnitaire: false
+});
+
 const formErrors = reactive({
   reference: '',
   quantite: '',
@@ -188,11 +201,22 @@ const totalHT = computed(() =>
   details.value.reduce((total, detail) => total + Number(detail.TotalLigne || 0), 0)
 );
 
+const dirtyFields = computed(() =>
+  Object.entries(formTouched)
+    .filter(([, value]) => value)
+    .map(([key]) => key)
+);
+
+const detailForm = useTemplateRef('detailForm');
+
 function resetForm() {
   form.reference = '';
   form.quantite = 1;
   form.prixUnitaire = '';
   form._isEdit = false;
+  Object.keys(formTouched).forEach((key) => {
+    formTouched[key] = false;
+  });
   Object.keys(formErrors).forEach((key) => {
     formErrors[key] = '';
   });
@@ -248,6 +272,12 @@ async function save() {
     });
     await loadDetails();
     resetForm();
+    await nextTick();
+    const formElement = detailForm.value;
+    if (formElement) {
+      const firstElement = formElement.querySelector('select, input');
+      firstElement?.focus();
+    }
   } catch (error) {
     errors.value.push(error.message || String(error));
   } finally {
