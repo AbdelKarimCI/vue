@@ -2,6 +2,15 @@
 
 This document preserves the README content that accompanied each commit in the `vue` repository.
 
+## 2024-09-12 | vue-3.5
+
+### Vue 3.5 "Tengen Toppa Gurren Lagann" Suite
+- Upgraded the entire suite to Vue 3.5.22, Vite 5.4, Pinia 3.0, Vue Router 4.6, Axios 1.13.1, Express 5.1, Helmet 8.1, and Electron 30.3 (SPA, API, CLI, desktop).
+- SPA: `BaseField`/`SelectField` now rely on reactive props destructuring, `useId()` for accessible inputs, global toasts powered by `<Teleport defer>`, and `onWatcherCleanup()` + `AbortController` to cancel in-flight detail fetches.
+- Express API 5.1 reports `vueTarget` 3.5.22 with a refreshed `features` inventory focused on Vue 3.5 additions.
+- CLI (chalk 5.6, ora 8.1, node-fetch 3.3, yargs 17.7) gains a `meta` command to surface backend metadata while retaining full CRUD coverage.
+- Electron desktop client (30.3) forwards metadata through the preload (`desktopConfig`), and documentation (README, history FR/EN/AR, portfolio) tracks the Vue 3.5 wave.
+
 ## 2024-03-04 | vue-3.4
 
 ### Vue 3.4 "Slam Dunk" Suite

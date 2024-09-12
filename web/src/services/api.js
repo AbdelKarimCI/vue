@@ -95,8 +95,13 @@ export const api = {
   deleteFacture(numero) {
     return http.delete(`/factures/${encodeURIComponent(numero)}`).catch((error) => Promise.reject(unwrap(error)));
   },
-  listDetails(numero) {
-    return http.get(`/factures/${encodeURIComponent(numero)}/details`).then(getData).catch((error) => Promise.reject(unwrap(error)));
+  listDetails(numero, options = {}) {
+    return http
+      .get(`/factures/${encodeURIComponent(numero)}/details`, {
+        signal: options.signal
+      })
+      .then(getData)
+      .catch((error) => Promise.reject(unwrap(error)));
   },
   createDetail(numero, payload) {
     return http.post(`/factures/${encodeURIComponent(numero)}/details`, payload).then(getData).catch((error) => Promise.reject(unwrap(error)));

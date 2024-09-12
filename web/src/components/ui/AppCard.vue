@@ -21,18 +21,19 @@
 </template>
 
 <script setup>
-const props = defineProps({
+const {
+  title = '',
+  subtitle = '',
+  footnote = ''
+} = defineProps({
   title: {
-    type: String,
-    default: ''
+    type: String
   },
   subtitle: {
-    type: String,
-    default: ''
+    type: String
   },
   footnote: {
-    type: String,
-    default: ''
+    type: String
   }
 });
 

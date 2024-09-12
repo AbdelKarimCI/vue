@@ -99,7 +99,7 @@
 </template>
 
 <script setup>
-import { computed, nextTick, reactive, ref, useTemplateRef, watch } from 'vue';
+import { computed, nextTick, onWatcherCleanup, reactive, ref, useTemplateRef, watch } from 'vue';
 import { storeToRefs } from 'pinia';
 import PageHeader from '@/components/ui/PageHeader.vue';
 import AppCard from '@/components/ui/AppCard.vue';
@@ -242,7 +242,14 @@ watch(
       resetForm();
       return;
     }
+    let cancelled = false;
+    onWatcherCleanup(() => {
+      cancelled = true;
+    });
     await nextTick();
+    if (cancelled) {
+      return;
+    }
     const formElement = produitForm.value;
     if (formElement) {
       const firstInput = formElement.querySelector('input');

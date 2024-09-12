@@ -11,14 +11,16 @@
 </template>
 
 <script setup>
-defineProps({
+const {
+  title,
+  subtitle = ''
+} = defineProps({
   title: {
     type: String,
     required: true
   },
   subtitle: {
-    type: String,
-    default: ''
+    type: String
   }
 });
 

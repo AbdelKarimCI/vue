@@ -2,6 +2,15 @@
 
 يوثق هذا الملف محتوى ملف README المرافق لكل نسخة في مستودع `vue`.
 
+## 2024-09-12 | vue-3.5
+
+### حزمة Vue 3.5 "Tengen Toppa Gurren Lagann"
+- ترقية متكاملة إلى Vue 3.5.22 و Vite 5.4 و Pinia 3.0 و Vue Router 4.6 و Axios 1.13.1 و Express 5.1 و Helmet 8.1 و Electron 30.3 (تطبيق الويب، واجهة البرمجة، سطر الأوامر، تطبيق سطح المكتب).
+- واجهة الويب: تحويل المكوّنات `BaseField` و`SelectField` إلى reactive props destructure، استخدام `useId()` لحقول أكثر قابلية للوصول، نظام تنبيهات عالمي عبر `<Teleport defer>`، و`onWatcherCleanup()` مع `AbortController` لإلغاء عمليات الجلب الطويلة.
+- واجهة Express 5.1 تعرض الآن القيمة `vueTarget` = 3.5.22 وقائمة `features` محدثة تركّز على مستجدات Vue 3.5.
+- أداة CLI (chalk 5.6، ora 8.1، node-fetch 3.3، yargs 17.7) تضيف الأمر `meta` لعرض البيانات الوصفية مع الحفاظ على أوامر CRUD.
+- تطبيق سطح المكتب Electron 30.3 يعيد تمرير البيانات الوصفية عبر preload (`desktopConfig`) وتم تحديث الوثائق (README، history باللغات الثلاث، وملف portfolio) لتغطية إصدار Vue 3.5.
+
 ## 2024-03-04 | vue-3.4
 
 ### حزمة Vue 3.4 "Slam Dunk"
@@ -135,3 +144,4 @@
    - **تفاصيل الفاتورة**: إدارة البنود عبر الشاشة المخصصة.
 
 تعكس تنبيهات الخطأ الرسائل القادمة من WebApiApp (أخطاء التحقق، رموز HTTP، مشاكل المصادقة).
+

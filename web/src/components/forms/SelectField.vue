@@ -32,39 +32,39 @@ defineOptions({
   inheritAttrs: false
 });
 
-const props = withDefaults(
-  defineProps({
-    label: {
-      type: String,
-      required: true
-    },
-    id: {
-      type: String,
-      default: ''
-    },
-    placeholder: {
-      type: String,
-      default: 'Selectionner'
-    },
-    required: {
-      type: Boolean,
-      default: false
-    },
-    error: {
-      type: String,
-      default: ''
-    },
-    hint: {
-      type: String,
-      default: ''
-    },
-    options: {
-      type: Array,
-      default: () => []
-    }
-  }),
-  {}
-);
+const {
+  label,
+  id = '',
+  placeholder = 'Selectionner',
+  required = false,
+  error = '',
+  hint = '',
+  options = []
+} = defineProps({
+  label: {
+    type: String,
+    required: true
+  },
+  id: {
+    type: String
+  },
+  placeholder: {
+    type: String
+  },
+  required: {
+    type: Boolean
+  },
+  error: {
+    type: String
+  },
+  hint: {
+    type: String
+  },
+  options: {
+    type: Array,
+    default: () => []
+  }
+});
 
 const modelValue = defineModel({
   local: 'modelValue',
@@ -86,7 +86,7 @@ const dirtyModel = defineModel('dirty', {
 
 const slots = defineSlots();
 const uid = useId();
-const selectId = computed(() => props.id || `select-${uid}`);
+const selectId = computed(() => id.value || `select-${uid}`);
 
 function markDirty() {
   dirtyModel.value = true;

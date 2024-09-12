@@ -32,51 +32,48 @@ defineOptions({
   inheritAttrs: false
 });
 
-const props = withDefaults(
-  defineProps({
-    label: {
-      type: String,
-      required: true
-    },
-    type: {
-      type: String,
-      default: 'text'
-    },
-    id: {
-      type: String,
-      default: ''
-    },
-    placeholder: {
-      type: String,
-      default: ''
-    },
-    required: {
-      type: Boolean,
-      default: false
-    },
-    error: {
-      type: String,
-      default: ''
-    },
-    hint: {
-      type: String,
-      default: ''
-    },
-    autofocus: {
-      type: Boolean,
-      default: false
-    }
-  }),
-  {
-    placeholder: ''
+const {
+  label,
+  type = 'text',
+  id = '',
+  placeholder = '',
+  required = false,
+  error = '',
+  hint = '',
+  autofocus = false
+} = defineProps({
+  label: {
+    type: String,
+    required: true
+  },
+  type: {
+    type: String
+  },
+  id: {
+    type: String
+  },
+  placeholder: {
+    type: String
+  },
+  required: {
+    type: Boolean
+  },
+  error: {
+    type: String
+  },
+  hint: {
+    type: String
+  },
+  autofocus: {
+    type: Boolean
   }
-);
+});
 
 const modelValue = defineModel({
   local: 'modelValue',
   default: '',
   set(value) {
-    if (typeof value === 'string' && props.type !== 'password') {
+    if (typeof value === 'string' && type.value !== 'password') {
       return value.trimStart();
     }
     return value ?? '';
@@ -94,7 +91,7 @@ const slots = defineSlots();
 const attrs = useAttrs();
 const uid = useId();
 
-const inputId = computed(() => props.id || `field-${uid}`);
+const inputId = computed(() => id.value || `field-${uid}`);
 
 function markDirty() {
   dirtyModel.value = true;

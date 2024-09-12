@@ -278,6 +278,37 @@ async function handleDetails(argv) {
     }
 }
 
+async function handleMeta() {
+    const spinner = ora('Recuperation des meta Vue 3.5...').start();
+    try {
+        const payload = await request('GET', '/meta');
+        spinner.stop();
+
+        if (globalOptions.preferJson) {
+            printResult(payload);
+            return;
+        }
+
+        console.log(chalk.cyan('Vue cible:'), payload.vueTarget || '-');
+        if (Array.isArray(payload.features) && payload.features.length > 0) {
+            console.log(chalk.cyan('Focus nouveautes:'));
+            payload.features.forEach((feature) => {
+                console.log(`  • ${feature}`);
+            });
+        }
+        if (payload.generatedAt) {
+            console.log(chalk.cyan('Meta generee:'), payload.generatedAt);
+        }
+        if (payload.totals) {
+            console.log(chalk.cyan('Totaux exposes:'));
+            console.table([payload.totals]);
+        }
+    } catch (error) {
+        spinner.fail(formatError(error));
+        process.exitCode = 1;
+    }
+}
+
 async function handleStatus() {
     const spinner = ora('Verification du service...').start();
     try {
@@ -456,6 +487,11 @@ yargs(hideBin(process.argv))
                     return true;
                 }),
         handler: handleDetails
+    })
+    .command({
+        command: 'meta',
+        describe: 'Afficher les meta exposees par l\'API (vueTarget, features)',
+        handler: handleMeta
     })
     .command({
         command: 'status',

@@ -80,7 +80,7 @@
         />
 
         <p v-if="dirtyFields.length" class="text-muted text-small">
-          Champs modifies (Vue 3.4 defineModel) : {{ dirtyFields.join(', ') }}.
+          Champs modifies (Vue 3.5 defineModel) : {{ dirtyFields.join(', ') }}.
         </p>
 
         <div class="toolbar">
@@ -97,7 +97,7 @@
 </template>
 
 <script setup>
-import { computed, nextTick, reactive, ref, useTemplateRef, watch } from 'vue';
+import { computed, nextTick, onWatcherCleanup, reactive, ref, useTemplateRef, watch } from 'vue';
 import { storeToRefs } from 'pinia';
 import PageHeader from '@/components/ui/PageHeader.vue';
 import AppCard from '@/components/ui/AppCard.vue';
@@ -238,7 +238,14 @@ watch(
       resetForm();
       return;
     }
+    let cancelled = false;
+    onWatcherCleanup(() => {
+      cancelled = true;
+    });
     await nextTick();
+    if (cancelled) {
+      return;
+    }
     const formElement = clientForm.value;
     if (formElement) {
       const firstInput = formElement.querySelector('input');

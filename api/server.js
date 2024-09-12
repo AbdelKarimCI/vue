@@ -41,12 +41,12 @@ function buildMeta() {
     return {
         name: pkg.name,
         version: pkg.version,
-        vueTarget: '3.4.15',
+        vueTarget: '3.5.22',
         features: [
-            'vue@3.4 multi v-model defineModel et useTemplateRef',
-            'pinia@2.1 composition stores reactifs',
-            'vite@5 build pipeline full ESM',
-            'electron@28 preload desktopConfig'
+            'vue@3.5 reactive props destructuring, useId() et useTemplateRef stabilise',
+            'pinia@3 + onWatcherCleanup pour annuler proprement les appels asynchrones',
+            'Suspense global + Teleport defer pour les toasts applicatifs',
+            'electron@30 preload desktopConfig synchronise avec la SPA'
         ],
         generatedAt: new Date().toISOString(),
         totals: {

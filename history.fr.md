@@ -2,6 +2,15 @@
 
 Ce document reprend, pour chaque commit du depot Vue, le contenu du README tel qu'il etait au moment de la revision.
 
+## 2024-09-12 | vue-3.5
+
+### Suite Vue 3.5 "Tengen Toppa Gurren Lagann"
+- Mise à niveau complète vers Vue 3.5.22, Vite 5.4, Pinia 3.0, Vue Router 4.6, Axios 1.13.1, Express 5.1, Helmet 8.1 et Electron 30.3 (SPA, API, CLI, desktop).
+- SPA : composants `BaseField`/`SelectField` convertis au reactive props destructuring, `useId()` pour les champs accessibles, toasts globaux via `<Teleport defer>` et watchers `onWatcherCleanup()` couplés à `AbortController`.
+- API Express 5.1 expose désormais `vueTarget` 3.5.22 et un inventaire `features` centré sur les nouveautés Vue 3.5.
+- CLI Node (chalk 5.6, ora 8.1, node-fetch 3.3, yargs 17.7) ajoute la commande `meta` afin d'afficher les métadonnées et reste alignée sur le CRUD.
+- Application desktop Electron 30.3 relaie les métadonnées (preload `desktopConfig`) et la documentation (README, history FR/EN/AR, portfolio) est synchronisée sur la vague 3.5.
+
 ## 2024-03-04 | vue-3.4
 
 ### Suite Vue 3.4 "Slam Dunk"

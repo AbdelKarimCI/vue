@@ -137,7 +137,7 @@
 </template>
 
 <script setup>
-import { computed, nextTick, reactive, ref, useTemplateRef, watch } from 'vue';
+import { computed, nextTick, onWatcherCleanup, reactive, ref, useTemplateRef, watch } from 'vue';
 import { storeToRefs } from 'pinia';
 import PageHeader from '@/components/ui/PageHeader.vue';
 import AppCard from '@/components/ui/AppCard.vue';
@@ -298,10 +298,20 @@ async function remove(detail) {
   }
 }
 
-async function loadDetails() {
+function isAborted(error) {
+  if (!error) {
+    return false;
+  }
+  return error.code === 'ERR_CANCELED' || error.name === 'CanceledError' || error.message === 'canceled';
+}
+
+async function loadDetails(signal) {
   try {
-    details.value = await store.fetchDetails(props.numero);
+    details.value = await store.fetchDetails(props.numero, { signal });
   } catch (error) {
+    if (isAborted(error)) {
+      return;
+    }
     errors.value.push(error.message || String(error));
   }
 }
@@ -324,16 +334,22 @@ watch(
 
 Promise.all([
   produits.value.length ? Promise.resolve() : store.fetchProduits(),
-  factures.value.length ? Promise.resolve() : store.fetchFactures(),
-  loadDetails()
+  factures.value.length ? Promise.resolve() : store.fetchFactures()
 ]).catch((error) => {
   errors.value.push(error.message || String(error));
 });
 
 watch(
   () => props.numero,
-  () => {
-    loadDetails();
-  }
+  (numero) => {
+    if (!numero) {
+      details.value = [];
+      return;
+    }
+    const controller = new AbortController();
+    loadDetails(controller.signal);
+    onWatcherCleanup(() => controller.abort());
+  },
+  { immediate: true }
 );
 </script>

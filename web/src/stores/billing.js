@@ -218,9 +218,9 @@ export const useBillingStore = defineStore('billing', () => {
     await refreshMeta();
   }
 
-  async function fetchDetails(numero) {
+  async function fetchDetails(numero, options = {}) {
     const key = String(numero);
-    const payload = await api.listDetails(key);
+    const payload = await api.listDetails(key, options);
     factureDetails.set(key, payload);
     return payload;
   }
